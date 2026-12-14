@@ -1,0 +1,8 @@
+{
+  "version": "0.1.0",
+  "apk_url": "https://github.com/RomanKern89/zaprett-openwrt/releases/download/android-v0.1.0/zaprett-0.1.0.apk",
+  "sha256": "ba3e114514fffc52719af197179319a48096cf9d9061a0880412c0786d49a90f",
+  "size": 2599607,
+  "notes": "Первый выпуск: локальный VPN + tpws, стратегии с автоподбором, виджет, плитка, обновление внутри приложения.",
+  "notes_url": "https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.1.0"
+}

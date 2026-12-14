@@ -1,0 +1,9 @@
+{
+  "version": "0.1.5",
+  "channel": "stable",
+  "msi_url": "https://github.com/RomanKern89/zaprett-openwrt/releases/download/win-v0.1.5/zaprett-0.1.5-x64.msi",
+  "sha256": "fc49636bb5a468af29577491a0f61382fdd1b29e3d7e01a47c3a204b551b6127",
+  "size": 67334144,
+  "released_at": "2026-12-14T23:33:50Z",
+  "notes_url": "https://github.com/RomanKern89/zaprett-openwrt/releases/tag/win-v0.1.5"
+}
