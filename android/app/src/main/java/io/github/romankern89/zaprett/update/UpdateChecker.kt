@@ -60,7 +60,7 @@ class UpdateChecker(private val repo: String) {
             apkUrl = apk.getString("browser_download_url"),
             sha256 = sha,
             size = apk.optLong("size"),
-            notes = r.optString("body"),
+            notes = ReleaseNotes.clean(r.optString("body"), java.util.Locale.getDefault().language),
             pageUrl = r.optString("html_url").ifEmpty { null },
             source = "api",
         )
