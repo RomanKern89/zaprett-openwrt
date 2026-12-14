@@ -21,6 +21,9 @@ public sealed class UiPrefs
     [JsonPropertyName("notifications")] public bool Notifications { get; set; } = true;
     [JsonPropertyName("close_to_tray")] public bool CloseToTray { get; set; } = true;
 
+    /// <summary>The program version the user was last told about (toast "a new version is available").</summary>
+    [JsonPropertyName("update_notified")] public string? UpdateNotified { get; set; }
+
     /// <summary>Position and size of the window in the last session (physical pixels); checked against the current
     /// monitors before use (<see cref="WindowPlacement"/>).</summary>
     [JsonPropertyName("window")] public SavedWindow? Window { get; set; }

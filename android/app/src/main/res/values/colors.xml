@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_teal">#0E7C86</color>
+    <color name="brand_blue">#1B4DB8</color>
+    <color name="status_on">#22C55E</color>
+    <color name="window_bg">#F6F8FB</color>
+    <color name="widget_bg">#F2FFFFFF</color>
+    <color name="widget_text">#0F172A</color>
+    <color name="widget_text_secondary">#475569</color>
+    <color name="widget_off_face">#E2E8F0</color>
+    <color name="widget_off_mark">#64748B</color>
+</resources>

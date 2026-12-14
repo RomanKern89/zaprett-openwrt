@@ -320,6 +320,15 @@ function Remove-PackageCache {
     }
 }
 
+# the one-shot task the service registers to run msiexec for a program update (Zaprett.Service/Update/UpdateLauncher.cs);
+# normally deleted by the service once the update has finished
+function Remove-UpdateTask {
+    $task = Get-ScheduledTask -TaskPath '\' -TaskName 'zaprett-update' -ErrorAction SilentlyContinue
+    if ($null -eq $task) { return }
+    Unregister-ScheduledTask -TaskPath '\' -TaskName 'zaprett-update' -Confirm:$false
+    Write-Log 'deleted the scheduled task \zaprett-update'
+}
+
 $dir = Get-NormalPath $InstallDir
 # the install folder may be chosen freely (ARCHITECTURE-WIN §12.1), so it is recognised by our service binary
 if (-not (Test-Path -LiteralPath (Join-Path $dir 'zaprett-svc.exe'))) {
@@ -380,6 +389,7 @@ Invoke-Step 'tray autostart' {
     Remove-ItemProperty -Path $SettingsKey -Name $TrayChoiceName -ErrorAction SilentlyContinue
 }
 Invoke-Step 'package cache' { Remove-PackageCache }
+Invoke-Step 'update task' { Remove-UpdateTask }
 if ($RemoveData -eq '1') {
     Invoke-Step 'data directory' { Remove-Data (Get-NormalPath $DataDir) }
 }

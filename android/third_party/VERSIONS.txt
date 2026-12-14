@@ -1,0 +1,2 @@
+zapret tpws source: https://github.com/bol-van/zapret tag v72.13 commit 87e058624c72863db53bdaf7fb6f16576dddb6ab (tpws/ only, macOS/BSD parts removed)
+hev-socks5-tunnel: https://github.com/heiher/hev-socks5-tunnel tag 2.21.0 commit 74a76b9eca60f34b72f333f8664d353a0c9adf20 with submodules hev-task-system 5.13.0, lwip 2.2.1.12, yaml 0.2.5.4

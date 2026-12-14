@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="data_lang" tools:ignore="Untranslatable" translatable="false">ru</string>
+
+    <string name="tab_home">Главная</string>
+    <string name="tab_strategies">Стратегии</string>
+    <string name="tab_lists">Сайты</string>
+    <string name="tab_settings">Настройки</string>
+
+    <string name="action_turn_on">Включить</string>
+    <string name="action_turn_off">Выключить</string>
+    <string name="action_stop">Остановить</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_back">Назад</string>
+    <string name="action_next">Далее</string>
+    <string name="action_start">Начать</string>
+
+    <string name="status_on">Обход включён</string>
+    <string name="status_off">Обход выключен</string>
+    <string name="status_starting">Запуск…</string>
+    <string name="status_stopping">Остановка…</string>
+    <string name="fail_permission">Нужно разрешение VPN</string>
+    <string name="fail_permission_detail">Без разрешения VPN zaprett не может пропустить трафик через обход. Нажмите кнопку и разрешите подключение.</string>
+    <string name="fail_engine">Движок обхода остановился</string>
+    <string name="fail_tunnel">Не удалось создать VPN</string>
+    <string name="fail_revoked">Включился другой VPN</string>
+    <string name="fail_snackbar">Обход не запустился. Подробности — в Настройки → Журнал.</string>
+    <string name="err_engine_crashloop">Движок остановился три раза за минуту. Попробуйте другую стратегию или отправьте журнал.</string>
+
+    <string name="home_tap_to_start">Нажмите, чтобы включить обход</string>
+    <string name="home_running_for">Работает %1$s</string>
+    <string name="home_strategy">Стратегия</string>
+    <string name="home_sites">Сайты</string>
+    <string name="home_services_count">Выбрано сервисов: %1$d</string>
+    <string name="traffic_down">Загрузка</string>
+    <string name="traffic_up">Отдача</string>
+
+    <string name="check_title">Проверка сайтов</string>
+    <string name="check_hint_on">Проверяет выбранные сервисы через обход.</string>
+    <string name="check_hint_off">Покажет, что ваш провайдер блокирует без обхода.</string>
+    <string name="check_run">Проверить</string>
+    <string name="check_running">Проверяю…</string>
+    <string name="check_result_bypass">Через обход открывается %1$d из %2$d</string>
+    <string name="check_result_direct">Без обхода открывается %1$d из %2$d</string>
+
+    <string name="update_available_title">Доступна версия %1$s</string>
+    <string name="update_available_hint">Нажмите, чтобы обновить — это займёт минуту</string>
+
+    <string name="autopick_title">Подобрать автоматически</string>
+    <string name="autopick_hint">zaprett попробует каждую стратегию на выбранных сервисах и предложит ту, что открывает больше всего и быстрее.</string>
+    <string name="autopick_start">Начать</string>
+    <string name="autopick_again">Повторить</string>
+    <string name="autopick_apply">Применить лучшую</string>
+    <string name="autopick_open">Подобрать стратегию</string>
+    <string name="autopick_baseline">без обхода</string>
+    <string name="autopick_progress">Шаг %1$d из %2$d: %3$s</string>
+    <string name="autopick_baseline_result">Без обхода открывается %1$d из %2$d</string>
+    <string name="autopick_best">Лучшая: %1$s — %2$d из %3$d</string>
+    <string name="autopick_no_blocking">Сайты открываются и без обхода: сейчас в этой сети блокировок нет. Оставьте текущую стратегию — она включится в работу, как только блокировка появится.</string>
+    <string name="autopick_current_best">Текущая стратегия — лучшая. Менять ничего не нужно.</string>
+    <string name="autopick_none">В этой сети ни одна стратегия не помогла. Проверьте интернет или повторите позже.</string>
+    <string name="strategies_all">Все стратегии</string>
+
+    <string name="mode_title">Что пускать через обход</string>
+    <string name="mode_services">Выбранные сервисы</string>
+    <string name="mode_all">Все сайты</string>
+    <string name="mode_all_title">Все сайты</string>
+    <string name="mode_services_hint">Только сервисы ниже и ваши сайты. Остальное идёт как обычно — самый безопасный вариант.</string>
+    <string name="mode_all_hint">Стратегия применяется ко всем сайтам, кроме исключений. Нужно, если сайта нет в списках.</string>
+    <string name="services_title">Сервисы</string>
+    <string name="works_partial">частично</string>
+    <string name="user_domains_title">Мои сайты</string>
+    <string name="user_domains_count">Доменов: %1$d</string>
+    <string name="excludes_section">Исключения</string>
+    <string name="user_excludes_title">Никогда не трогать</string>
+    <string name="user_excludes_hint">Банки, Госуслуги, рабочие сайты. Ваших доменов: %1$d</string>
+    <string name="domains_editor_hint">По одному домену в строке. Поддомены учитываются сами.</string>
+    <string name="domains_valid_count">Корректных доменов: %1$d</string>
+
+    <string name="settings_update">Обновление</string>
+    <string name="settings_connection">Подключение</string>
+    <string name="settings_diagnostics">Диагностика</string>
+    <string name="settings_about">О программе</string>
+    <string name="update_title">Обновление приложения</string>
+    <string name="update_current">Установлена: %1$s</string>
+    <string name="update_checking">Проверяю…</string>
+    <string name="update_up_to_date">У вас последняя версия</string>
+    <string name="update_downloading">Загрузка %1$s…</string>
+    <string name="update_ready">Версия %1$s загружена и проверена</string>
+    <string name="update_need_permission">Разрешите zaprett устанавливать обновления — Android спросит один раз.</string>
+    <string name="update_error">Не удалось обновить: %1$s</string>
+    <string name="update_check">Проверить обновления</string>
+    <string name="update_download">Загрузить</string>
+    <string name="update_install">Установить</string>
+    <string name="update_allow">Разрешить</string>
+    <string name="update_auto">Проверять автоматически</string>
+    <string name="update_auto_hint">Раз в день, с GitHub. Без вас ничего не устанавливается.</string>
+
+    <string name="quic_title">Блокировать QUIC (UDP 443)</string>
+    <string name="quic_hint">Браузеры и YouTube тогда идут по TCP, где работает обход. Отключайте, только если что-то сломалось.</string>
+    <string name="apps_title">Приложения</string>
+    <string name="apps_summary_all">Все приложения</string>
+    <string name="rate_per_second">%1$s/с</string>
+    <string name="apps_summary_except">Все приложения, кроме %1$d</string>
+    <string name="apps_summary_only">Только выбранные: %1$d</string>
+    <string name="apps_mode_except">Все, кроме</string>
+    <string name="apps_mode_only">Только выбранные</string>
+    <string name="apps_mode_except_hint">Отмеченные приложения идут мимо zaprett — например, банки или игры.</string>
+    <string name="apps_mode_only_hint">zaprett используют только отмеченные приложения, остальные — как обычно.</string>
+    <string name="apps_search">Поиск приложений</string>
+    <string name="apps_show_system">Показать системные</string>
+    <string name="boot_title">Запускать вместе с телефоном</string>
+    <string name="boot_hint">Снова включает обход после перезагрузки, если он был включён.</string>
+    <string name="always_on_title">Постоянный VPN</string>
+    <string name="always_on_hint">Системные настройки Android: держать zaprett включённым всегда</string>
+    <string name="debug_title">Подробный журнал</string>
+    <string name="debug_hint">Записывает каждое соединение движка. Нужен только для поиска проблем.</string>
+    <string name="log_title">Журнал</string>
+    <string name="log_hint">Сообщения движка — чтобы приложить к описанию проблемы</string>
+    <string name="log_share">Поделиться</string>
+    <string name="log_clear">Очистить</string>
+    <string name="log_empty">Журнал пуст. Включите обход, чтобы увидеть сообщения движка.</string>
+    <string name="about_text">Обход DPI-блокировок на телефоне, без root. Движок — tpws из zapret.</string>
+    <string name="about_github">GitHub</string>
+    <string name="about_report">Сообщить о проблеме</string>
+    <string name="about_privacy">Трафик остаётся на телефоне: zaprett — локальный VPN, без серверов, аккаунтов и аналитики.</string>
+    <string name="about_licenses">zapret (tpws) — MIT, © bol-van. hev-socks5-tunnel — MIT, © hev. zaprett — MIT.</string>
+
+    <string name="onb1_title">Заблокированное снова открывается</string>
+    <string name="onb1_text">zaprett меняет то, как телефон обращается к сайтам, и фильтр провайдера его не распознаёт. Без root и без серверов.</string>
+    <string name="onb2_title">Локальный VPN, а не удалённый</string>
+    <string name="onb2_text">Android попросит разрешить VPN — так приложение видит трафик. Он не уходит с телефона и идёт прямо на сайт.</string>
+    <string name="onb3_title">Одна кнопка</string>
+    <string name="onb3_text">Включайте из приложения, виджета или плитки в шторке. Если сайт всё равно не открывается — запустите автоподбор стратегии.</string>
+
+    <string name="channel_service">Состояние обхода</string>
+    <string name="channel_events">Ошибки и обновления</string>
+    <string name="notif_title_on">zaprett включён</string>
+    <string name="notif_starting">Запускаю обход…</string>
+    <string name="notif_running">%1$s · ↓ %2$s/с ↑ %3$s/с</string>
+    <string name="notif_failed">Обход остановился</string>
+
+    <string name="tile_on">Включён</string>
+    <string name="tile_off">Выключен</string>
+    <string name="widget_name">Переключатель zaprett</string>
+    <string name="widget_description">Включайте и выключайте обход одним касанием</string>
+    <string name="widget_on">Включён</string>
+    <string name="widget_off">Выключен</string>
+    <string name="widget_failed">Ошибка — откройте приложение</string>
+    <string name="shortcut_toggle">Вкл / выкл</string>
+    <string name="shortcut_toggle_long">Включить или выключить обход</string>
+</resources>

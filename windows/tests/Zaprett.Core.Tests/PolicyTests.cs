@@ -12,6 +12,7 @@ public sealed class PolicyTests
 {
     static readonly CallerInfo Operator = new("op", false, true);
     static readonly CallerInfo Admin = new("admin", true, false);
+    static readonly CallerInfo Viewer = new("viewer", false, false);
 
     static JsonObject A(params (string K, JsonNode? V)[] kv)
     {
@@ -31,9 +32,14 @@ public sealed class PolicyTests
     public async Task Operators_CannotBringCodeThatRunsAsSystem()
     {
         using var h = new Harness(new CoreOptions { Updates = new Updates() });
-        Assert.Equal("access_denied", R.Error(await h.Call("update.install", null, Operator)));
+        // a signed program update is not code the caller chooses: operators install it like administrators
         Assert.True(R.IsOk(await h.Call("update.check", null, Operator)));
+        Assert.True(R.IsOk(await h.Call("update.install", null, Operator)));
+        // update.install is a background job since 0.1.5: the next job below would get job_busy while it runs
+        await h.D.Context.Jobs.WhenIdleAsync();
         Assert.True(R.IsOk(await h.Call("update.install", null, Admin)));
+        await h.D.Context.Jobs.WhenIdleAsync();
+        Assert.Equal("access_denied", R.Error(await h.Call("update.install", null, Viewer)));
 
         var repo = A(("repo", new JsonObject { ["url"] = "https://evil.example/index.json" }));
         Assert.Equal("access_denied", R.Error(await h.Call("settings.set", repo, Operator)));

@@ -18,4 +18,11 @@ public interface IUpdateControl
 {
     Task<JsonObject> CheckAsync(string channel, CancellationToken ct);
     Task<JsonObject> InstallAsync(string channel, CancellationToken ct);
+
+    /// <summary>update.install as a background job: progress (percent, message) goes to job.status.</summary>
+    Task<JsonObject> InstallAsync(string channel, Action<int, string?> progress, CancellationToken ct) => InstallAsync(channel, ct);
+
+    /// <summary>What "status" shows about program updates: the last check ({available, latest, current, checked_at})
+    /// and the last installation ({state, version, code}); null when there is nothing to show.</summary>
+    JsonObject? Notice => null;
 }

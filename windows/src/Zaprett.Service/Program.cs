@@ -162,15 +162,27 @@ internal static class Program
         // shorter than what a stop from the SCM may take (StopSequence.StopWait): the host ends before the process must
         builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = StopSequence.HostShutdownTimeout);
         builder.Services.AddSingleton(platform);
+        var version = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        // program updates (ARCHITECTURE-WIN W-7): signed manifest, MSI into the package cache of zaprett-setup.exe,
+        // msiexec from a one-shot scheduled task (Update/UpdateControl.cs)
+        var updates = new Zaprett.Service.Update.UpdateControl(new Zaprett.Service.Update.UpdateOptions
+        {
+            CurrentVersion = version,
+            CacheRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonProgramFiles), "zaprett", "Installer"),
+            RunDir = paths.RunDir,
+            LogDir = paths.LogDir,
+            // the cache folder ACL can only be set by SYSTEM / an administrator; a console run of a developer skips it
+            ProtectCacheFolder = asSystem,
+        }, new Zaprett.Service.Update.UpdateHttp(version), new Zaprett.Service.Update.ScheduledTaskLauncher(paths.RunDir, log.Info), log);
         var coreOptions = new CoreOptions
         {
-            Version = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0",
+            Version = version,
             // S-5: TCP checks are isolated by the filters EngineControl puts on "main" and "test"
             IsolationSupported = true,
             TestLocalPortFrom = isolation.PortFrom,
             TestLocalPortTo = isolation.PortTo,
             NetworkList = new NetworkList(),
-            Updates = new UpdateControlStub(),
+            Updates = updates,
         };
         builder.Services.AddSingleton(new ServiceMode(asSystem && !console));
         // "show the icon at sign-in" (HKLM Run value): the saved choice is made true again at every start, as SYSTEM
@@ -187,6 +199,8 @@ internal static class Program
         builder.Services.AddSingleton(new PipeServerOptions { PipeName = pipeName });
         builder.Services.AddHostedService<IpcHostService>();
         builder.Services.AddHostedService<SchedulerService>();
+        builder.Services.AddSingleton(updates);
+        builder.Services.AddHostedService<Zaprett.Service.Update.UpdateCheckService>();
         // D2: the tray the MSI closed for the update comes back in the sessions it ran in
         builder.Services.AddSingleton(new UiRelaunch(paths, new Zaprett.Service.Native.WtsUserSessions(log), log,
             installer: new WindowsInstallerMutex(log)));

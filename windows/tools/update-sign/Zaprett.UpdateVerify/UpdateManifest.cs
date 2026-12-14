@@ -26,7 +26,11 @@ public sealed record UpdateManifest(
     private static readonly Regex Sha256Pattern = new("^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
 
     /// <summary>Parses and validates the manifest; throws <see cref="FormatException"/> with the reason.</summary>
-    public static UpdateManifest Parse(ReadOnlySpan<byte> json)
+    /// <param name="json">The exact bytes of update.json (after the signature check).</param>
+    /// <param name="allowHttp">Accept http:// for msi_url and notes_url too. Only for a manifest from the
+    /// administrator's test override of the manifest location (HKLM UpdateManifestBase); the published manifest is
+    /// always https.</param>
+    public static UpdateManifest Parse(ReadOnlySpan<byte> json, bool allowHttp = false)
     {
         JsonDocument doc;
         try
@@ -58,7 +62,7 @@ public sealed record UpdateManifest(
                 throw new FormatException($"channel '{channel}' is not one of: {string.Join(", ", Channels)}");
             }
 
-            var msiUrl = RequireHttps(RequireString(root, "msi_url"), "msi_url");
+            var msiUrl = RequireHttps(RequireString(root, "msi_url"), "msi_url", allowHttp);
             if (!msiUrl.AbsolutePath.EndsWith(".msi", StringComparison.OrdinalIgnoreCase))
             {
                 throw new FormatException("msi_url must point to a .msi file");
@@ -91,7 +95,7 @@ public sealed record UpdateManifest(
                     throw new FormatException("notes_url must be a string");
                 }
 
-                notesUrl = RequireHttps(notesEl.GetString()!, "notes_url");
+                notesUrl = RequireHttps(notesEl.GetString()!, "notes_url", allowHttp);
             }
 
             return new UpdateManifest(version, channel, msiUrl, sha256, size, releasedAt, notesUrl);
@@ -143,12 +147,15 @@ public sealed record UpdateManifest(
         return value;
     }
 
-    private static Uri RequireHttps(string text, string name)
+    private static Uri RequireHttps(string text, string name, bool allowHttp)
     {
-        if (!Uri.TryCreate(text, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps
+        if (!Uri.TryCreate(text, UriKind.Absolute, out var uri)
+            || !(uri.Scheme == Uri.UriSchemeHttps || (allowHttp && uri.Scheme == Uri.UriSchemeHttp))
             || !string.IsNullOrEmpty(uri.UserInfo))
         {
-            throw new FormatException($"{name} must be an absolute https URL without credentials");
+            throw new FormatException(allowHttp
+                ? $"{name} must be an absolute http(s) URL without credentials"
+                : $"{name} must be an absolute https URL without credentials");
         }
 
         return uri;

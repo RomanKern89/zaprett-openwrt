@@ -24,5 +24,7 @@
   "no_conflicts": "No conflicts found",
   "input_not_json_detail": "Input must be a JSON object: {0}",
   "empty_input": "the input is empty",
-  "not_an_object": "it is not an object {…}"
+  "not_an_object": "it is not an object {…}",
+  "update_service_restarting": "The service is restarting for the update. Check the version in a minute: zaprett version",
+  "update_job_lost": "The update job is no longer known to the service (another job replaced it)"
 }

@@ -37,6 +37,11 @@ try {
     if ($null -eq $reg -or -not $reg.InstallDir) { Write-Log 'no installed zaprett'; exit 0 }
     $dir = [IO.Path]::GetFullPath($reg.InstallDir).TrimEnd('\')
     $me = [Security.Principal.WindowsIdentity]::GetCurrent()
+    # a quiet install started as LocalSystem (the program update of the service runs msiexec /qn from a scheduled task):
+    # there is no setup window to show "files in use", and closing every user's tray here would record the sessions in
+    # the registry of SYSTEM, which ZaprettPrepare does not read - the trays would not come back. ZaprettPrepare
+    # (LocalSystem, before any file is replaced) closes them and records their sessions in run\ui-relaunch.json.
+    if ($me.User.Value -eq 'S-1-5-18') { Write-Log 'running as LocalSystem: the tray is left to ZaprettPrepare'; exit 0 }
     $sessions = New-Object Collections.Generic.List[int]
     foreach ($p in @(Get-Process -Name 'zaprett-ui' -ErrorAction SilentlyContinue)) {
         # the path of another user's process cannot be read without elevation: those are left to ZaprettPrepare

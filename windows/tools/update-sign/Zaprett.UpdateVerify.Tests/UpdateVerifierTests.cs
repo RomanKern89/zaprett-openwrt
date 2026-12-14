@@ -196,4 +196,26 @@ public class UpdateVerifierTests
 
         Assert.Equal(VerifyStatus.BadSignature, UpdateVerifier.Verify(Manifest, sig).Status);
     }
+
+    [Fact]
+    public void HttpUrlsOnlyWithTheExplicitTestOverride()
+    {
+        var http = Encoding.UTF8.GetBytes(ManifestJson.Replace("https://", "http://", StringComparison.Ordinal));
+        var (_, pub, sig) = SignedWithFreshKey(http);
+
+        Assert.Equal(VerifyStatus.BadManifest, UpdateVerifier.Verify(http, sig, pub).Status);
+        var allowed = UpdateVerifier.Verify(http, sig, pub, allowHttp: true);
+        Assert.True(allowed.IsValid, allowed.Error);
+        Assert.Equal("http", allowed.Manifest!.MsiUrl.Scheme);
+
+        // the signature stays mandatory with the override
+        var tampered = (byte[])http.Clone();
+        tampered[20] ^= 1;
+        Assert.Equal(VerifyStatus.BadSignature, UpdateVerifier.Verify(tampered, sig, pub, allowHttp: true).Status);
+
+        // other schemes are never accepted
+        var ftp = Encoding.UTF8.GetBytes(ManifestJson.Replace("https://", "ftp://", StringComparison.Ordinal));
+        var (_, pub2, sig2) = SignedWithFreshKey(ftp);
+        Assert.Equal(VerifyStatus.BadManifest, UpdateVerifier.Verify(ftp, sig2, pub2, allowHttp: true).Status);
+    }
 }

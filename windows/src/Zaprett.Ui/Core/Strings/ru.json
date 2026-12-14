@@ -701,5 +701,12 @@
   "Settings.RepoAutoupdate": "Обновлять стратегии и списки из репозитория ежедневно",
   "Settings.RepoAutoupdateText": "Раз в сутки zaprett обращается к {0} и обновляет установленные из него стратегии и списки. Если выключить, они останутся как есть до ручного обновления.",
   "Repo.GitHub": "GitHub, репозиторий {0}",
-  "Wizard.Err.RepoAutoupdate": "Не удалось сохранить обновление из репозитория"
+  "Wizard.Err.RepoAutoupdate": "Не удалось сохранить обновление из репозитория",
+  "Settings.Update.AvailableFrom": "Доступна версия {0} (установлена {1}).",
+  "Settings.Update.NewerInstalled": "Установлена версия {0} — новее опубликованной {1}.",
+  "Settings.Update.LastFailed": "Прошлая попытка обновиться до {0} не удалась: {1}. Журнал установки: {2}",
+  "Settings.Update.Progress": "{0} % — {1}",
+  "Settings.Err.UpdateInstall": "Не удалось установить обновление",
+  "Toast.Update.Title": "Доступна новая версия zaprett",
+  "Toast.Update.Text": "Версия {0} готова к установке (сейчас {1}). Откройте zaprett → Настройки → Обновления."
 }

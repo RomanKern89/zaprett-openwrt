@@ -24,5 +24,7 @@
   "no_conflicts": "未发现冲突",
   "input_not_json_detail": "输入必须是 JSON 对象：{0}",
   "empty_input": "输入为空",
-  "not_an_object": "不是对象 {…}"
+  "not_an_object": "不是对象 {…}",
+  "update_service_restarting": "服务正在为更新重新启动。请在一分钟后检查版本：zaprett version",
+  "update_job_lost": "服务中已找不到更新任务（已被另一个任务取代）"
 }

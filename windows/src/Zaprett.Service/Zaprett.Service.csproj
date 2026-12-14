@@ -23,5 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Zaprett.Core\Zaprett.Core.csproj" />
     <ProjectReference Include="..\Zaprett.Ipc\Zaprett.Ipc.csproj" />
+    <!-- update.json signature check (ed25519) shared with the signing tool -->
+    <ProjectReference Include="..\..\tools\update-sign\Zaprett.UpdateVerify\Zaprett.UpdateVerify.csproj" />
   </ItemGroup>
 </Project>

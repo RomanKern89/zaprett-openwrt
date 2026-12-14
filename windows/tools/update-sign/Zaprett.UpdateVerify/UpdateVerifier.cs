@@ -34,7 +34,9 @@ public static class UpdateVerifier
     public static VerifyResult Verify(ReadOnlySpan<byte> manifest, string signatureText) =>
         Verify(manifest, signatureText, UpdateKeys.ProductionPublicKey);
 
-    public static VerifyResult Verify(ReadOnlySpan<byte> manifest, string signatureText, ReadOnlySpan<byte> publicKey)
+    /// <param name="allowHttp">See <see cref="UpdateManifest.Parse"/>: http URLs inside the manifest, only for the
+    /// administrator's test override. The signature is required either way.</param>
+    public static VerifyResult Verify(ReadOnlySpan<byte> manifest, string signatureText, ReadOnlySpan<byte> publicKey, bool allowHttp = false)
     {
         if (publicKey.Length != UpdateKeys.KeySize)
         {
@@ -72,7 +74,7 @@ public static class UpdateVerifier
 
         try
         {
-            return new VerifyResult(VerifyStatus.Ok, UpdateManifest.Parse(manifest), null);
+            return new VerifyResult(VerifyStatus.Ok, UpdateManifest.Parse(manifest, allowHttp), null);
         }
         catch (FormatException e)
         {

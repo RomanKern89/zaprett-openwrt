@@ -371,6 +371,69 @@ dotnet run --project windows/tools/update-sign/Zaprett.UpdateSign -- verify --ma
 отвергаются, чужой ключ, битая подпись, подписанный, но неверный по схеме манифест, лишний перевод строки —
 тоже; встроенный ключ равен файлу `.pub`.
 
+### 7.1. Где лежит манифест и как служба обновляет программу (с 0.1.5)
+
+**Расположение.** Манифест канала — `<основа>/windows/<канал>/update.json` и рядом `update.json.sig`. Служба
+пробует основы по порядку и берёт первую, где подпись верна и канал совпадает:
+
+1. `https://romankern89.github.io/zaprett-openwrt` (GitHub Pages, ветка `gh-pages`);
+2. `https://raw.githubusercontent.com/RomanKern89/zaprett-openwrt/gh-pages` (тот же файл ветки напрямую — запасной
+   путь, если github.io недоступен у провайдера).
+
+В ветке `gh-pages` это файлы `windows/stable/update.json`, `windows/stable/update.json.sig` (и `windows/beta/…` для
+бета-канала). Сам MSI лежит в релизе GitHub `win-v<версия>`, ссылка на него — поле `msi_url`.
+
+**Проверка (`update.check`, `zaprett update check`).** Подпись ed25519 над точными байтами — до разбора JSON,
+встроенным ключом; затем схема, канал и сравнение версий как в SemVer (`0.1.6-beta.1` < `0.1.6`; числа сравниваются
+как числа). Понижение версии и та же версия обновлением не считаются. Результат — `{ok, current, latest, available,
+notes_url, size, released_at, source}`; последний результат хранится в `C:\ProgramData\zaprett\run\update-check.json`
+и отдаётся в `status.update` (из него трей показывает уведомление — один раз на версию).
+
+**Ежедневная проверка.** При включённом `update.check` (по умолчанию да) служба через 3 минуты после старта, а дальше
+раз в сутки проверяет свой канал. Только уведомляет — ничего не ставит сама.
+
+**Установка (`update.install`, только администратор; фоновая задача `update-install`).** MSI скачивается в кэш
+пакетов `zaprett-setup.exe` — `%CommonProgramFiles%\zaprett\Installer\<X.Y.Z>\` (писать туда могут только SYSTEM и
+администраторы; оттуда же берёт файлы «Восстановить»), сверяются размер и SHA-256 из подписанного манифеста
+(несовпадение — файл удаляется, ничего не запускается), затем служба создаёт одноразовую задачу планировщика
+`\zaprett-update` (LocalSystem, наивысшие права, без триггера, работает и от батареи, лимит 1 ч) и запускает её:
+`msiexec /i "<msi>" /qn /norestart /l*v "C:\ProgramData\zaprett\logs\update-<версия>-<время>.log"`.
+
+Почему задача, а не дочерний процесс: msiexec должен пережить остановку службы (MSI сам останавливает и заменяет
+`zaprett-svc.exe`), не входить в дерево/job-объект службы и получить полный токен SYSTEM. Дальше всё делает MSI, как
+при обычном обновлении: `ZaprettPrepare` закрывает трей во всех сеансах и записывает, где он был
+(`run\ui-relaunch.json`), останавливает службу и winws, MajorUpgrade ставит новую версию (настройки в
+`C:\ProgramData\zaprett` и `HKLM\SOFTWARE\zaprett` не трогаются), `ZaprettStartService` запускает службу, если она
+была включена (ZERR-056). Новая служба возвращает трей, дожидается строки `MainEngineThread is returning N` в журнале
+msiexec, записывает итог в `run\update-state.json` (`status.update.install`: `done`/`failed`, код, журнал), удаляет
+задачу и оставляет в кэше только установленную версию. `close-ui.ps1` под SYSTEM ничего не закрывает: при тихой
+установке из задачи трей закрывает `ZaprettPrepare`, иначе сеансы записались бы в куст SYSTEM и трей не вернулся бы.
+
+**Тестовый адрес манифеста.** Только администратор: `HKLM\SOFTWARE\zaprett`, строка `UpdateManifestBase` = основа
+(`http://` или `https://`, без логина и параметров). Тогда используется только она, `http://` разрешён в ней и в
+манифесте, подпись проверяется как всегда. Неверное значение — ошибка проверки, а не тихий переход на GitHub.
+Удалить значение после тестов: `reg delete HKLM\SOFTWARE\zaprett /v UpdateManifestBase /f`.
+
+### 7.2. Выпуск обновления вручную (без CI)
+
+1. Из **чистого** дерева (закоммитить всё): MSI прошлого релиза скачать из релиза `win-v<прошлая>` и сверить с его
+   `SHA256SUMS`, затем
+   `powershell -NoProfile -ExecutionPolicy Bypass -File windows/build/build.ps1 -PreviousMsi <путь>\zaprett-<прошлая>-x64.msi`.
+2. Манифест и подпись:
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File windows/build/make-update-manifest.ps1 `
+     -Msi windows\artifacts\dist\zaprett-<версия>-x64.msi -Version <версия> -KeyPath <путь к приватному ключу> `
+     -OutDir <каталог>
+   ```
+   Скрипт проверяет, что ключ принадлежит `tools/update-sign/keys/update-ed25519.pub`, и проверяет результат
+   встроенным ключом и по самому MSI. По умолчанию `msi_url` — ассет релиза `win-v<версия>`, `notes_url` — страница
+   релиза. Результат: `<каталог>\windows\stable\update.json` и `update.json.sig`.
+3. Релиз `win-v<версия>`: `zaprett-<версия>-x64-setup.exe`, `zaprett-<версия>-x64.msi`, `SHA256SUMS`, `update.json`,
+   `update.json.sig`.
+4. **После** публикации релиза (иначе `msi_url` ведёт в никуда) — скопировать `<каталог>\windows` в корень ветки
+   `gh-pages` и отправить. Проверка: `curl -sSL https://romankern89.github.io/zaprett-openwrt/windows/stable/update.json`
+   совпадает побайтно с файлом, а `zaprett update check` на установленной прошлой версии показывает новую.
+
 ## 8. Как пользователю проверить скачанный MSI
 
 Authenticode-подписи пока нет (ARCHITECTURE-WIN W-7) ни у MSI, ни у `setup.exe`, поэтому SmartScreen покажет

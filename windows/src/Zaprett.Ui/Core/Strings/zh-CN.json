@@ -701,5 +701,12 @@
   "Settings.RepoAutoupdate": "每天从仓库更新策略和列表",
   "Settings.RepoAutoupdateText": "zaprett 每天连接一次 {0}，更新从中安装的策略和列表。关闭后，它们保持不变，直到你手动更新。",
   "Repo.GitHub": "GitHub 上的仓库 {0}",
-  "Wizard.Err.RepoAutoupdate": "无法保存仓库更新设置"
+  "Wizard.Err.RepoAutoupdate": "无法保存仓库更新设置",
+  "Settings.Update.AvailableFrom": "有新版本 {0} 可用（已安装 {1}）。",
+  "Settings.Update.NewerInstalled": "已安装的版本 {0} 比发布的版本 {1} 更新。",
+  "Settings.Update.LastFailed": "上次更新到 {0} 失败：{1}。安装日志：{2}",
+  "Settings.Update.Progress": "已完成 {0}% — {1}",
+  "Settings.Err.UpdateInstall": "无法安装更新",
+  "Toast.Update.Title": "zaprett 有新版本可用",
+  "Toast.Update.Text": "版本 {0} 可以安装（当前 {1}）。请打开 zaprett → 设置 → 更新。"
 }

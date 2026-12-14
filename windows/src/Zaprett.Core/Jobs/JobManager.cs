@@ -50,7 +50,7 @@ public sealed class JobManager
     public static readonly IReadOnlyList<string> Names =
     [
         "repo-fetch", "repo-install", "repo-remove", "repo-upgrade", "sources-update", "test", "autoupdate", "probe", "dns-setup",
-        "diagnose",
+        "diagnose", "update-install",
     ];
 
     readonly IPaths paths;

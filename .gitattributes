@@ -4,3 +4,5 @@
 *.gz binary
 *.ipk binary
 *.apk binary
+*.bat text eol=crlf
+*.cmd text eol=crlf

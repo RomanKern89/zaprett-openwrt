@@ -229,6 +229,7 @@ public sealed partial class AppState : ObservableObject
         {
             Status = status;
             DetectStrategyReplaced(status);
+            DetectUpdate(status);
             if (job == null)
                 Job = status.Obj("job") ?? Job;
         }
@@ -255,6 +256,19 @@ public sealed partial class AppState : ObservableObject
             _platform.Notify(L.T("Toast.StrategyReplaced.Title"),
                 L.F("Toast.StrategyReplaced.Text", L.Pick(status.Obj("strategy"), "name") ?? id));
         _lastStrategy = id ?? _lastStrategy;
+    }
+
+    /// <summary>A new program version found by the daily check of the service (status.update.available): told once per
+    /// version (remembered in ui.json), not again at every sign-in.</summary>
+    private void DetectUpdate(JsonObject status)
+    {
+        var u = status.Obj("update");
+        var latest = u.Str("latest");
+        if (!u.Bool("available") || latest == null || latest == _prefs.UpdateNotified || !_prefs.Notifications)
+            return;
+        _prefs.UpdateNotified = latest;
+        _prefs.Save();
+        _platform.Notify(L.T("Toast.Update.Title"), L.F("Toast.Update.Text", latest, u.Str("current") ?? "?"));
     }
 
     private void DetectDegraded(JsonObject monitor)

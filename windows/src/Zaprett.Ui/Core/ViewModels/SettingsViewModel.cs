@@ -499,8 +499,30 @@ public sealed partial class SettingsViewModel : PageViewModel
 
     private void ShowUpdateCheck(JsonObject r)
     {
-        UpdateAvailable = r.Bool("update_available");
-        UpdateText = UpdateAvailable ? L.F("Settings.Update.Available", r.Str("latest") ?? "?") : L.F("Settings.Update.Latest", r.Str("current") ?? r.Str("latest") ?? "?");
+        UpdateAvailable = r.Bool("update_available") || r.Bool("available");
+        var current = r.Str("current");
+        UpdateText = (UpdateAvailable
+            ? current != null ? L.F("Settings.Update.AvailableFrom", r.Str("latest") ?? "?", current) : L.F("Settings.Update.Available", r.Str("latest") ?? "?")
+            : r.Bool("newer_installed") ? L.F("Settings.Update.NewerInstalled", current ?? "?", r.Str("latest") ?? "?")
+            : L.F("Settings.Update.Latest", current ?? r.Str("latest") ?? "?")) + LastInstallText();
+    }
+
+    /// <summary>A failed program update (status.update.install of the service) is told until the next one succeeds.</summary>
+    private string LastInstallText()
+    {
+        var install = State.Status.Obj("update").Obj("install");
+        if (install?.Str("state") != "failed")
+            return "";
+        return " " + L.F("Settings.Update.LastFailed", install.Str("version") ?? "?", install.Str("message") ?? "?", install.Str("log") ?? "?");
+    }
+
+    /// <summary>Progress of update.install: "42 % — downloading version 0.1.6".</summary>
+    private void ShowInstallProgress(JsonObject job)
+    {
+        if (job.Str("state") is { } st && st != "running")
+            return;
+        var pct = job.Long("progress");
+        UpdateText = L.F("Settings.Update.Progress", pct, job.Str("message") ?? L.T("Settings.Update.Install"));
     }
 
     [RelayCommand]
@@ -526,11 +548,13 @@ public sealed partial class SettingsViewModel : PageViewModel
             return;
         await Try(async () =>
         {
-            var (_, job) = await State.RunJobAsync("update.install", null, null);
+            // job == null: the service went away while the job ran - the installer stops it for the update
+            var (_, job) = await State.RunJobAsync("update.install", null, ShowInstallProgress);
             if (job != null && job.Str("state") != "done")
-                throw new ZaprettCallException("update_failed", job.Str("message"));
+                throw new ZaprettCallException(job.Obj("result").Str("error") ?? "update_failed", job.Str("message"));
+            UpdateAvailable = false;
             UpdateText = L.T("Settings.Update.Installing");
-        }, "Settings.Err.Update");
+        }, "Settings.Err.UpdateInstall");
     }
 
     [RelayCommand]

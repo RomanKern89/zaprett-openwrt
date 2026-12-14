@@ -12,11 +12,14 @@ const string Usage = """
       pubkey   [--key PATH]
                print the public key file of a private key
       manifest --msi FILE --version X.Y.Z --channel stable|beta --msi-url URL
-               [--notes-url URL] [--released-at yyyy-MM-ddTHH:mm:ssZ] --out update.json
+               [--notes-url URL] [--released-at yyyy-MM-ddTHH:mm:ssZ] [--allow-http yes] --out update.json
       sign     --manifest update.json [--key PATH] [--expect-pub PATH] [--out update.json.sig]
                sign the exact bytes of update.json; with --expect-pub the key must match that public key
       verify   --manifest update.json --sig update.json.sig [--pub PATH] [--msi FILE]
                without --pub the production key built into Zaprett.UpdateVerify is used
+
+    --allow-http yes (manifest, sign, verify): http:// URLs inside the manifest, for a test server reached through
+    the administrator's override HKLM\SOFTWARE\zaprett UpdateManifestBase only; never for a published manifest.
 
     Private key: --key, else the environment variable ZAPRETT_UPDATE_KEY (a path), else
     ~/.zaprett-keys/update-ed25519.key. It never belongs in the repository.
@@ -94,6 +97,13 @@ static string Require(Dictionary<string, string> opts, string name) =>
 
 static string? Optional(Dictionary<string, string> opts, string name) => opts.GetValueOrDefault(name);
 
+static bool AllowHttp(Dictionary<string, string> opts) => Optional(opts, "allow-http") switch
+{
+    null or "no" => false,
+    "yes" => true,
+    var v => throw new UsageException($"--allow-http takes yes or no, not '{v}'"),
+};
+
 static byte[] ReadSeed(Dictionary<string, string> opts)
 {
     var path = Signer.ResolveKeyPath(Optional(opts, "key"));
@@ -153,7 +163,7 @@ static int MakeManifest(Dictionary<string, string> opts)
         sha, size, new DateTimeOffset(releasedAt.UtcDateTime.AddTicks(-(releasedAt.UtcDateTime.Ticks % TimeSpan.TicksPerSecond)), TimeSpan.Zero),
         notes is null ? null : new Uri(notes));
     var bytes = draft.ToJsonBytes();
-    UpdateManifest.Parse(bytes);   // the same validation the service applies
+    UpdateManifest.Parse(bytes, AllowHttp(opts));   // the same validation the service applies
     File.WriteAllBytes(Require(opts, "out"), bytes);
     Console.WriteLine($"update.json: version {draft.Version}, sha256 {sha}, size {size}");
     return 0;
@@ -176,7 +186,7 @@ static int SignManifest(Dictionary<string, string> opts)
     }
 
     var sigText = UpdateVerifier.FormatSignature(Signer.Sign(seed, manifest));
-    var check = UpdateVerifier.Verify(manifest, sigText, pub);
+    var check = UpdateVerifier.Verify(manifest, sigText, pub, AllowHttp(opts));
     if (!check.IsValid)
     {
         Console.Error.WriteLine($"error: the signed manifest does not verify: {check.Status} {check.Error}");
@@ -194,8 +204,8 @@ static int VerifyManifest(Dictionary<string, string> opts)
     var manifest = File.ReadAllBytes(Require(opts, "manifest"));
     var sigText = File.ReadAllText(Require(opts, "sig"), Encoding.ASCII);
     var result = Optional(opts, "pub") is { } pubPath
-        ? UpdateVerifier.Verify(manifest, sigText, UpdateKeys.ParsePublicKeyFile(File.ReadAllText(pubPath, Encoding.ASCII)))
-        : UpdateVerifier.Verify(manifest, sigText);
+        ? UpdateVerifier.Verify(manifest, sigText, UpdateKeys.ParsePublicKeyFile(File.ReadAllText(pubPath, Encoding.ASCII)), AllowHttp(opts))
+        : UpdateVerifier.Verify(manifest, sigText, UpdateKeys.ProductionPublicKey, AllowHttp(opts));
     if (!result.IsValid)
     {
         Console.Error.WriteLine($"FAIL: {result.Status}: {result.Error}");

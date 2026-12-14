@@ -23,7 +23,7 @@
 | W-4 | Установщик — WiX Toolset v7 (SDK-style `.wixproj`), MSI per-machine, MajorUpgrade. |
 | W-5 | Данные (стратегии, фейки, наши списки, `presets.json`) — те же файлы, что `packages/zaprett/files/usr/share/zaprett/bundle` и `presets.json`, копируются при сборке; один источник правды с роутером. |
 | W-6 | Движок — `winws.exe` (zapret v72.13, `binaries/windows-x86_64`) и `winws2.exe` (zapret2 1.0.5.2, zapret-win-bundle); версии и sha256 — в `windows/engine/engine.lock.json`; файлы не переподписываются. |
-| W-7 | Подпись на старте: без Authenticode; SHA256SUMS + манифест обновлений, подписанный ed25519 (открытый ключ зашит в приложение). |
+| W-7 | Подпись на старте: без Authenticode; SHA256SUMS + манифест обновлений, подписанный ed25519 (открытый ключ зашит в приложение). С 0.1.5 служба сама проверяет и ставит обновления программы: манифест `<основа>/windows/<канал>/update.json`, MSI в кэш `%CommonProgramFiles%\zaprett\Installer\<версия>`, msiexec — из одноразовой задачи планировщика (BUILD-WIN.md §7.1). |
 | W-8 | Без телеметрии. Журнал и диагностический отчёт без секретов (URL подписок маскируются по query). |
 
 ## 3. Раскладка на ПК

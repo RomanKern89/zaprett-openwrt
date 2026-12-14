@@ -1,30 +1,34 @@
-# zaprett for OpenWrt and Windows
+# zaprett for OpenWrt, Windows and Android
 
 [Русский](README.md) | **English**
 
 [![Router release](https://img.shields.io/github/v/release/RomanKern89/zaprett-openwrt?filter=v*&label=router)](https://github.com/RomanKern89/zaprett-openwrt/releases)
 [![Windows release](https://img.shields.io/github/v/release/RomanKern89/zaprett-openwrt?filter=win-v*&label=Windows)](https://github.com/RomanKern89/zaprett-openwrt/releases)
+[![Android release](https://img.shields.io/github/v/release/RomanKern89/zaprett-openwrt?filter=android-v*&label=Android)](https://github.com/RomanKern89/zaprett-openwrt/releases)
 [![License MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**DPI bypass** for every device at home (an OpenWrt router) or for a single computer (Windows). Some networks inspect
+**DPI bypass** for every device at home (an OpenWrt router), for a single computer (Windows) or on a phone
+(Android). Some networks inspect
 the first packets of every connection, read the site name from them (SNI in TLS, `Host` in plain HTTP, the QUIC
 initial packet) and then throttle or drop that connection. zaprett reshapes those first packets so the inspection box
 cannot reassemble the name, while the destination server still can.
 
 It is **not** a VPN or a proxy: your traffic is not tunneled or relayed anywhere. Only the opening packets of
 connections to the sites you selected are modified, so there is no bandwidth penalty and no third party in the path.
+Android offers no other way without root, so there zaprett runs a local VPN — on the phone itself, with no outside
+server: traffic still goes straight out.
 This is a port of the Android manager [zaprett](https://github.com/CherretGit/zaprett-app), built on the
 [zapret](https://github.com/bol-van/zapret) engines, with an interface in English and Russian.
 
 ![zaprett web interface on the router: state, warnings, site check, monitor](docs/screenshots/en-01-overview.png)
 
-| | OpenWrt router | Windows PC |
-|---|---|---|
-| **Version** | 1.1.0-r1 | 0.1.4 |
-| **For** | every device at home: phones, TVs, set-top boxes, consoles | one Windows 10/11 PC |
-| **Install** | a `.tar.gz` bundle and `sh install.sh` | `zaprett-0.1.4-x64-setup.exe` (or the MSI for administrators) |
-| **Interface** | LuCI → Services → zaprett | an app with a tray icon |
-| **Guide** | [docs/GUIDE.en.md](docs/GUIDE.en.md) · [install](docs/INSTALL.en.md) | [windows/README.en.md](windows/README.en.md) |
+| | OpenWrt router | Windows PC | Android phone |
+|---|---|---|---|
+| **Version** | 1.1.0-r1 | 0.1.5 | 0.1.0 |
+| **For** | every device at home: phones, TVs, set-top boxes, consoles | one Windows 10/11 PC | a phone or tablet with Android 8.0+, no root |
+| **Install** | a `.tar.gz` bundle and `sh install.sh` | `zaprett-0.1.5-x64-setup.exe` (or the MSI for administrators) | `zaprett-0.1.0.apk` |
+| **Interface** | LuCI → Services → zaprett | an app with a tray icon | an app, a widget and a tile |
+| **Guide** | [docs/GUIDE.en.md](docs/GUIDE.en.md) · [install](docs/INSTALL.en.md) | [windows/README.en.md](windows/README.en.md) | [android/README.en.md](android/README.en.md) |
 
 ---
 
@@ -39,6 +43,8 @@ This is a port of the Android manager [zaprett](https://github.com/CherretGit/za
 - [Command line](#command-line)
 - [zaprett for Windows](#zaprett-for-windows)
   - [Install on Windows](#install-on-windows)
+- [zaprett for Android](#zaprett-for-android)
+  - [Install on Android](#install-on-android)
 - [Code signing policy](#code-signing-policy)
 - [What is new in 1.1](#what-is-new-in-11)
 - [What has been verified, and what has not](#what-has-been-verified-and-what-has-not)
@@ -216,7 +222,7 @@ are validated by the engine first. The full list: [user guide, §11](docs/GUIDE.
 
 ## zaprett for Windows
 
-No OpenWrt router, or you need the bypass on just one computer? **zaprett for Windows 0.1.4** does the same on a
+No OpenWrt router, or you need the bypass on just one computer? **zaprett for Windows 0.1.5** does the same on a
 Windows 10 (2004 or later, including LTSC 2021) or Windows 11 x64 PC:
 
 - a first-run wizard: choose services, find programs that get in the way, start the bypass and check the sites;
@@ -227,10 +233,11 @@ Windows 10 (2004 or later, including LTSC 2021) or Windows 11 x64 PC:
 - a notification area icon: turn the bypass on and off, check the sites, close zaprett completely;
 - the interface in English, Russian and Chinese;
 - administrators and the "zaprett Operators" group change settings, everyone else gets view-only mode;
-- silent install with options for administrators.
+- silent install with options for administrators;
+- since 0.1.5 the program finds and installs new versions itself, checking the signature and SHA-256 of the installer.
 
 One installer with everything inside (.NET runtime, WinDivert driver, zapret and zapret2 engines) — download
-`zaprett-0.1.4-x64-setup.exe`: it asks for administrator rights right away and runs the MSI; the `.msi` itself is for
+`zaprett-0.1.5-x64-setup.exe`: it asks for administrator rights right away and runs the MSI; the `.msi` itself is for
 administrators and silent installs.
 
 | | |
@@ -240,21 +247,54 @@ administrators and silent installs.
 
 ### Install on Windows
 
-1. Open the release [**zaprett for Windows 0.1.4**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/win-v0.1.4)
-   and download `zaprett-0.1.4-x64-setup.exe` and `SHA256SUMS`.
-2. Verify it in PowerShell: `Get-FileHash .\zaprett-0.1.4-x64-setup.exe -Algorithm SHA256` must match the line in
+1. Open the release [**zaprett for Windows 0.1.5**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/win-v0.1.5)
+   and download `zaprett-0.1.5-x64-setup.exe` and `SHA256SUMS`.
+2. Verify it in PowerShell: `Get-FileHash .\zaprett-0.1.5-x64-setup.exe -Algorithm SHA256` must match the line in
    `SHA256SUMS`.
 3. Run it. The installer is not code-signed yet: in "Windows protected your PC" click **More info → Run anyway**, and in
    "Do you want to allow this app to make changes?" click **Yes**.
 4. Go through the installer pages (the sign-in icon and the desktop shortcut are on by default) and click Finish — the
    wizard opens: pick the services and zaprett finds a working strategy by itself.
 
-To upgrade, run the same `setup.exe` over the installed version; settings are kept. Silent install and deployment: the
+zaprett offers new versions by itself (since 0.1.5); you can also run the new `setup.exe` over the installed
+version — settings are kept. Silent install and deployment: the
 `.msi` ([section 16](windows/README.en.md#16-for-administrators-silent-install)). Step by step with screenshots:
 [sections 4–6 of the guide](windows/README.en.md#4-download-and-verify).
 
 Installation, SHA256 verification and all features: **[zaprett for Windows guide](windows/README.en.md)**
 ([Русский](windows/README.md), [简体中文](windows/README.zh-CN.md)).
+
+## zaprett for Android
+
+Need the bypass on your phone — at home, on mobile data, while travelling? **zaprett for Android 0.1.0** works without
+root:
+
+- a local VPN on the phone itself: traffic goes straight out, through nobody's server, and the bypass applies only to
+  the sites you selected;
+- 10 `tpws` strategies and auto-pick, which tells you plainly when this network blocks nothing;
+- 13 services from the router catalog, your own domains and exclusions;
+- per-app choice: all except the ticked apps, or only the ticked ones;
+- QUIC blocking, site check, engine log;
+- a home-screen widget, a Quick Settings tile, a shortcut, start on boot and the system "Always-on VPN";
+- in-app update with SHA-256 and signature checks;
+- Material 3, light and dark theme, English, Russian and Chinese.
+
+Android 8.0 or newer; one APK of about 2.6 MB for every CPU (arm64, armv7, x86_64, x86).
+
+| | | |
+|---|---|---|
+| [![Home](android/docs/img/home-en.png)](android/docs/img/home-en.png) | [![Strategies](android/docs/img/strategies-en.png)](android/docs/img/strategies-en.png) | [![Dark theme](android/docs/img/home-dark-ru.png)](android/docs/img/home-dark-ru.png) |
+| **Home:** one button, speed, sites | **Strategies** and auto-pick | Dark theme |
+
+### Install on Android
+
+1. Open the release [**zaprett for Android 0.1.0**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.1.0)
+   and download `zaprett-0.1.0.apk`.
+2. Open the file and allow installs from this source when Android asks.
+3. Start zaprett, tap the big button and accept the VPN connection request.
+
+The app offers later versions by itself. All features, signature check and troubleshooting:
+**[zaprett for Android guide](android/README.en.md)** ([Русский](android/README.md), [中文](android/README.zh-CN.md)).
 
 ## Code signing policy
 
@@ -310,6 +350,7 @@ installing encrypted DNS. The full list of addresses: [user guide, §16](docs/GU
 | [docs/INSTALL.en.md](docs/INSTALL.en.md) · [RU](docs/INSTALL.md) | install over SSH and through LuCI, online feed, updates, uninstall, after a firmware upgrade, installer errors |
 | [windows/README.en.md](windows/README.en.md) | zaprett for Windows: install, wizard, every page, command line |
 | [docs/CODE_SIGNING.md](docs/CODE_SIGNING.md) | code signing policy of the Windows app |
+| [android/README.en.md](android/README.en.md) | zaprett for Android: install, screens, widget, updates, limitations |
 | [docs/LISTS.md](docs/LISTS.md) | what is in the built-in lists and where each entry came from (Russian) |
 | [docs/LUCI.md](docs/LUCI.md) | how the web interface and its rpcd plugin are built (Russian) |
 | [docs/BACKEND.md](docs/BACKEND.md) | CLI reference, service internals, debugging (Russian) |
@@ -319,7 +360,8 @@ installing encrypted DNS. The full list of addresses: [user guide, §16](docs/GU
 
 ## Credits and licenses
 
-- [bol-van/zapret](https://github.com/bol-van/zapret) — the nfqws engine (MIT).
+- [bol-van/zapret](https://github.com/bol-van/zapret) — the nfqws and tpws engines (MIT).
+- [heiher/hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) — the tunnel of the Android app (MIT).
 - [CherretGit/zaprett-app](https://github.com/CherretGit/zaprett-app) and
   [egor-white/zaprett](https://github.com/egor-white/zaprett) — the original manager and the strategy/list model.
 - [CherretGit/zaprett-repo](https://github.com/CherretGit/zaprett-repo) — strategies and lists (no license stated).

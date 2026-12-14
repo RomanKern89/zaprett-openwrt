@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "N of M open" is a score, not a count of things: no plural forms needed. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name" translatable="false">zaprett</string>
+    <string name="data_lang" translatable="false">en</string>
+
+    <string name="tab_home">Home</string>
+    <string name="tab_strategies">Strategies</string>
+    <string name="tab_lists">Sites</string>
+    <string name="tab_settings">Settings</string>
+
+    <string name="action_turn_on">Turn on</string>
+    <string name="action_turn_off">Turn off</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_back">Back</string>
+    <string name="action_next">Next</string>
+    <string name="action_start">Get started</string>
+
+    <string name="status_on">Bypass is on</string>
+    <string name="status_off">Bypass is off</string>
+    <string name="status_starting">Starting…</string>
+    <string name="status_stopping">Stopping…</string>
+    <string name="fail_permission">VPN permission needed</string>
+    <string name="fail_permission_detail">Without the VPN permission zaprett cannot pass traffic through the bypass. Tap the button and allow the connection.</string>
+    <string name="fail_engine">The bypass engine stopped</string>
+    <string name="fail_tunnel">Could not create the VPN</string>
+    <string name="fail_revoked">Another VPN took over</string>
+    <string name="fail_snackbar">The bypass did not start. Details are in Settings → Log.</string>
+    <string name="err_engine_crashloop">The engine stopped three times in a minute. Try another strategy or send the log.</string>
+
+    <string name="home_tap_to_start">Tap to turn the bypass on</string>
+    <string name="home_running_for">Running for %1$s</string>
+    <string name="home_strategy">Strategy</string>
+    <string name="home_sites">Sites</string>
+    <string name="home_services_count">Selected services: %1$d</string>
+    <string name="traffic_down">Download</string>
+    <string name="traffic_up">Upload</string>
+
+    <string name="check_title">Site check</string>
+    <string name="check_hint_on">Checks the selected services through the bypass.</string>
+    <string name="check_hint_off">Shows what your provider blocks without the bypass.</string>
+    <string name="check_run">Check</string>
+    <string name="check_running">Checking…</string>
+    <string name="check_result_bypass" tools:ignore="PluralsCandidate">Through the bypass: %1$d of %2$d open</string>
+    <string name="check_result_direct" tools:ignore="PluralsCandidate">Without the bypass: %1$d of %2$d open</string>
+
+    <string name="update_available_title">Version %1$s is available</string>
+    <string name="update_available_hint">Tap to update — it takes a minute</string>
+
+    <string name="autopick_title">Pick automatically</string>
+    <string name="autopick_hint">zaprett tries every strategy on the selected services and suggests the one that opens the most, the fastest.</string>
+    <string name="autopick_start">Start</string>
+    <string name="autopick_again">Run again</string>
+    <string name="autopick_apply">Use the best one</string>
+    <string name="autopick_open">Pick a strategy</string>
+    <string name="autopick_baseline">without the bypass</string>
+    <string name="autopick_progress">Step %1$d of %2$d: %3$s</string>
+    <string name="autopick_baseline_result" tools:ignore="PluralsCandidate">Without the bypass: %1$d of %2$d open</string>
+    <string name="autopick_best">Best: %1$s — %2$d of %3$d</string>
+    <string name="autopick_no_blocking">Sites open even without the bypass: no blocking was found on this network right now. Keep the current strategy — it will start working as soon as blocking appears.</string>
+    <string name="autopick_current_best">Your current strategy is the best one. Nothing to change.</string>
+    <string name="autopick_none">No strategy helped on this network. Check the internet connection or try later.</string>
+    <string name="strategies_all">All strategies</string>
+
+    <string name="mode_title">What to pass through the bypass</string>
+    <string name="mode_services">Selected services</string>
+    <string name="mode_all">All sites</string>
+    <string name="mode_all_title">All sites</string>
+    <string name="mode_services_hint">Only the services below and your own sites. Everything else goes as usual — the safest choice.</string>
+    <string name="mode_all_hint">The strategy is applied to every site except the exclusions. Use it when the needed site is not in the lists.</string>
+    <string name="services_title">Services</string>
+    <string name="works_partial">partly</string>
+    <string name="user_domains_title">My sites</string>
+    <string name="user_domains_count">Domains: %1$d</string>
+    <string name="excludes_section">Exclusions</string>
+    <string name="user_excludes_title">Never touch</string>
+    <string name="user_excludes_hint">Banks, government services, work sites. Your domains: %1$d</string>
+    <string name="domains_editor_hint">One domain per line. Subdomains are included automatically.</string>
+    <string name="domains_valid_count">Valid domains: %1$d</string>
+
+    <string name="settings_update">Update</string>
+    <string name="settings_connection">Connection</string>
+    <string name="settings_diagnostics">Diagnostics</string>
+    <string name="settings_about">About</string>
+    <string name="update_title">App update</string>
+    <string name="update_current">Installed: %1$s</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_up_to_date">You have the latest version</string>
+    <string name="update_downloading">Downloading %1$s…</string>
+    <string name="update_ready">Version %1$s is downloaded and verified</string>
+    <string name="update_need_permission">Allow zaprett to install updates — Android asks once.</string>
+    <string name="update_error">Could not update: %1$s</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_download">Download</string>
+    <string name="update_install">Install</string>
+    <string name="update_allow">Allow</string>
+    <string name="update_auto">Check automatically</string>
+    <string name="update_auto_hint">Once a day, from GitHub. Nothing is installed without you.</string>
+
+    <string name="quic_title">Block QUIC (UDP 443)</string>
+    <string name="quic_hint">Browsers and YouTube then use TCP, where the bypass works. Turn off only if something breaks.</string>
+    <string name="apps_title">Apps</string>
+    <string name="apps_summary_all">All apps</string>
+    <string name="rate_per_second">%1$s/s</string>
+    <string name="apps_summary_except">All apps except %1$d</string>
+    <string name="apps_summary_only">Only selected: %1$d</string>
+    <string name="apps_mode_except">All except</string>
+    <string name="apps_mode_only">Only selected</string>
+    <string name="apps_mode_except_hint">Checked apps go around zaprett — for example banks or games.</string>
+    <string name="apps_mode_only_hint">Only checked apps use zaprett, all others go as usual.</string>
+    <string name="apps_search">Search apps</string>
+    <string name="apps_show_system">Show system apps</string>
+    <string name="boot_title">Start with the phone</string>
+    <string name="boot_hint">Turns the bypass back on after a restart if it was on.</string>
+    <string name="always_on_title">Always-on VPN</string>
+    <string name="always_on_hint">Android system settings: keep zaprett on all the time</string>
+    <string name="debug_title">Detailed log</string>
+    <string name="debug_hint">Writes every connection of the engine. Needed only for troubleshooting.</string>
+    <string name="log_title">Log</string>
+    <string name="log_hint">Engine messages — to send with a problem report</string>
+    <string name="log_share">Share</string>
+    <string name="log_clear">Clear</string>
+    <string name="log_empty">The log is empty. Turn the bypass on to see engine messages.</string>
+    <string name="about_text">Bypass of DPI blocking on your phone, without root. Engine: tpws from zapret.</string>
+    <string name="about_github">GitHub</string>
+    <string name="about_report">Report a problem</string>
+    <string name="about_privacy">Traffic stays on your phone: zaprett is a local VPN, there are no servers, accounts or analytics.</string>
+    <string name="about_licenses">zapret (tpws) — MIT, © bol-van. hev-socks5-tunnel — MIT, © hev. zaprett — MIT.</string>
+
+    <string name="onb1_title">Blocked sites open again</string>
+    <string name="onb1_text">zaprett changes the way your phone talks to sites so the provider\'s filter does not recognise it. No root and no servers.</string>
+    <string name="onb2_title">A local VPN, not a remote one</string>
+    <string name="onb2_text">Android will ask to allow a VPN — that is how the app sees the traffic. It never leaves the phone and goes straight to the site.</string>
+    <string name="onb3_title">One button</string>
+    <string name="onb3_text">Turn it on from the app, the widget or the quick settings tile. If a site still does not open — try automatic strategy selection.</string>
+
+    <string name="channel_service">Bypass status</string>
+    <string name="channel_events">Errors and updates</string>
+    <string name="notif_title_on">zaprett is on</string>
+    <string name="notif_starting">Starting the bypass…</string>
+    <string name="notif_running">%1$s · ↓ %2$s/s ↑ %3$s/s</string>
+    <string name="notif_failed">The bypass stopped</string>
+
+    <string name="tile_on">On</string>
+    <string name="tile_off">Off</string>
+    <string name="widget_name">zaprett switch</string>
+    <string name="widget_description">Turn the bypass on and off with one tap</string>
+    <string name="widget_on">On</string>
+    <string name="widget_off">Off</string>
+    <string name="widget_failed">Error — open the app</string>
+    <string name="shortcut_toggle">On / off</string>
+    <string name="shortcut_toggle_long">Turn the bypass on or off</string>
+</resources>

@@ -701,5 +701,12 @@
   "Settings.RepoAutoupdate": "Update strategies and lists from the repository daily",
   "Settings.RepoAutoupdateText": "Once a day zaprett connects to {0} and updates the strategies and lists installed from it. When off, they stay as they are until you update them yourself.",
   "Repo.GitHub": "GitHub, repository {0}",
-  "Wizard.Err.RepoAutoupdate": "Could not save the repository update setting"
+  "Wizard.Err.RepoAutoupdate": "Could not save the repository update setting",
+  "Settings.Update.AvailableFrom": "Version {0} is available (installed: {1}).",
+  "Settings.Update.NewerInstalled": "Version {0} is installed, newer than the published {1}.",
+  "Settings.Update.LastFailed": "The last attempt to update to {0} failed: {1}. Installer log: {2}",
+  "Settings.Update.Progress": "{0} % — {1}",
+  "Settings.Err.UpdateInstall": "Could not install the update",
+  "Toast.Update.Title": "A new version of zaprett is available",
+  "Toast.Update.Text": "Version {0} is ready to install (now {1}). Open zaprett → Settings → Updates."
 }

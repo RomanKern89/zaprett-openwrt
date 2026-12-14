@@ -136,6 +136,8 @@ public sealed partial class CommandDispatcher
             ["details"] = details,
             ["debug"] = cfg.Debug ? new JsonObject { ["until"] = cfg.DebugUntil > 0 ? cfg.DebugUntil : null } : null,
             ["version"] = c.Options.Version,
+            // the last update check and installation (the tray tells about a new version from here)
+            ["update"] = c.Options.Updates?.Notice?.DeepClone(),
             ["install_id"] = c.InstallId,
             // of the caller of this answer (not of the service): the app greys out what this user cannot change
             ["can_modify"] = Caller.CanModify,
@@ -374,12 +376,19 @@ public sealed partial class CommandDispatcher
         var u = c.Options.Updates;
         if (u == null)
             return R.Fail("not_supported", T.S("svc.update_not_supported"));
-        if (install && !Caller.IsAdmin)
-            return R.Fail("access_denied", T.S("call.admin_only"));
+        // update.install needs CanModify only (checked for every changing command): the service installs nothing but the
+        // version named by the manifest signed with the project key, checks the MSI size and SHA-256 and never goes back.
+        // The caller cannot choose the code, so an operator may start it from the window; only administrators can point
+        // the service at another manifest (HKLM UpdateManifestBase).
         var channel = Opt(a, "channel") ?? c.Config.Load().Update.Channel;
         if (channel is not ("stable" or "beta"))
             return R.Fail("bad_value", T.S("svc.bad_channel"));
-        return install ? await u.InstallAsync(channel, ct).ConfigureAwait(false) : await u.CheckAsync(channel, ct).ConfigureAwait(false);
+        if (!install)
+            return await u.CheckAsync(channel, ct).ConfigureAwait(false);
+        // download, signature and hash checks take minutes on a slow line: a job, like the repository installs; the job
+        // ends once the installer has been started, then the installer stops and replaces the service
+        return await RunJobAsync("update-install", a, ctx => u.InstallAsync(channel, (pct, msg) => ctx.Progress(pct, msg), ctx.Token))
+            .ConfigureAwait(false);
     }
 
     JsonObject Log(JsonObject a)

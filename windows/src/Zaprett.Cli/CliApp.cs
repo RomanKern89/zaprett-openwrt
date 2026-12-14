@@ -110,10 +110,61 @@ public static class CliApp
             return ExitUnavailable;
         }
         bool ok = res["ok"] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
+        // update.install is a background job (download and checks take minutes): follow it to its end here
+        if (ok && cmd.Method == "update.install" && res["job"]?["id"] is JsonValue jobId && jobId.TryGetValue<string>(out var id))
+        {
+            res = await FollowJobAsync(client, id, args["lang"]?.DeepClone(), cmd.Json || cmd.Quiet ? null : stdout, text, ct).ConfigureAwait(false);
+            ok = res["ok"] is JsonValue v2 && v2.TryGetValue<bool>(out var b2) && b2;
+        }
         await Print(res, cmd.Json, cmd.Quiet, stdout, stderr, text, cmd.Method).ConfigureAwait(false);
         if (ok)
             return ExitOk;
         return res["error"] is JsonValue ev && ev.TryGetValue<string>(out var error) && error == "usage" ? ExitUsage : ExitFailed;
+    }
+
+    /// <summary>Polls job.status until the job is no longer running; prints its progress lines to
+    /// <paramref name="progressOut"/> (none with --json / --quiet). Returns the job's own answer. When the service
+    /// goes away meanwhile (the installer stops it for the update), that is reported as a success with a hint.</summary>
+    internal static async Task<JsonObject> FollowJobAsync(IZaprettClient client, string id, JsonNode? lang, TextWriter? progressOut,
+        CliText text, CancellationToken ct, TimeSpan? poll = null)
+    {
+        string? lastLine = null;
+        while (true)
+        {
+            await Task.Delay(poll ?? TimeSpan.FromSeconds(1), ct).ConfigureAwait(false);
+            JsonObject r;
+            try
+            {
+                var a = new JsonObject();
+                if (lang != null)
+                    a["lang"] = lang.DeepClone();
+                r = await client.CallAsync("job.status", a, ct).ConfigureAwait(false);
+            }
+            catch (ZaprettUnavailableException)
+            {
+                return new JsonObject { ["ok"] = true, ["restarting"] = true, ["message"] = text["update_service_restarting"] };
+            }
+            if (r["job"] is not JsonObject job || job["id"]?.GetValue<string>() != id)
+                return new JsonObject { ["ok"] = false, ["error"] = "no_job", ["message"] = text["update_job_lost"] };
+            string state = job["state"]?.GetValue<string>() ?? "running";
+            if (progressOut != null && job["message"] is JsonValue mv && mv.TryGetValue<string>(out var msg))
+            {
+                string line = job["progress"] is JsonValue pv && pv.TryGetValue<int>(out var pct) ? $"{pct,3}% {msg}" : msg;
+                if (line != lastLine && state == "running")
+                {
+                    await progressOut.WriteLineAsync(line).ConfigureAwait(false);
+                    lastLine = line;
+                }
+            }
+            if (state == "running")
+                continue;
+            if (job["result"] is JsonObject result)
+                return result;
+            return new JsonObject
+            {
+                ["ok"] = state == "done", ["error"] = state == "done" ? null : state, ["message"] = job["message"]?.DeepClone(),
+            };
+        }
     }
 
     /// <summary>ui.language of config.json through settings.get; null when it is not set or unknown.</summary>

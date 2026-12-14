@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon for Android 7.x (no adaptive icons): rounded square with the brand gradient and the mark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:pathData="M26,4 L74,4 A22,22 0 0 1 96,26 L96,74 A22,22 0 0 1 74,96 L26,96 A22,22 0 0 1 4,74 L4,26 A22,22 0 0 1 26,4 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="4"
+                android:startY="4"
+                android:endX="96"
+                android:endY="96">
+                <item android:offset="0" android:color="#FF0E7C86" />
+                <item android:offset="1" android:color="#FF1B4DB8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M27,28.5 L73,28.5 M27,71.5 L73,71.5 M70,31 L54.5,46.5 M45.5,53.5 L30,69"
+        android:strokeWidth="10.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+</vector>

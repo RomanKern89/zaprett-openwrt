@@ -346,7 +346,15 @@ public sealed class DispatcherTests
         Assert.Equal("system", h.D.Context.Config.Load().Dns.Mode);
         Assert.Equal("beta", R.Str((await h.Call("update.check", A(("channel", "beta"))))["channel"]));
         Assert.Equal("bad_value", R.Error(await h.Call("update.check", A(("channel", "x")))));
-        Assert.True(R.Bool((await h.Call("update.install"))["installed"]));
+        // update.install is a job (download and checks take minutes); --foreground gives the handler's answer
+        Assert.True(R.Bool((await h.Call("update.install", A(("foreground", true))))["installed"]));
+        Assert.Equal(["stable"], upd.Installs);
+        var job = await h.Call("update.install", A(("channel", "beta")));
+        Assert.Equal("update-install", R.Str(job["job"]!["name"]));
+        Assert.True(await WaitUntil(() => upd.Installs.Count == 2));
+        await h.D.Context.Jobs.WhenIdleAsync();
+        Assert.Equal("beta", upd.Installs[1]);
+        Assert.Equal("0.1.6", R.Str((await h.Call("status"))["update"]!["latest"]));
         h.F.Conflicts.Items.Add(FakeConflicts.Winws());
         Assert.Equal("block", R.Str((await h.Call("conflicts"))["items"]![0]!["severity"]));
         h.F.Log.Info("line");
@@ -403,7 +411,27 @@ public sealed class DispatcherTests
         public Task<JsonObject> CheckAsync(string channel, CancellationToken ct) =>
             Task.FromResult(new JsonObject { ["ok"] = true, ["channel"] = channel, ["available"] = false });
 
-        public Task<JsonObject> InstallAsync(string channel, CancellationToken ct) =>
-            Task.FromResult(new JsonObject { ["ok"] = true, ["installed"] = true });
+        public List<string> Installs { get; } = [];
+
+        public Task<JsonObject> InstallAsync(string channel, CancellationToken ct)
+        {
+            lock (Installs)
+                Installs.Add(channel);
+            return Task.FromResult(new JsonObject { ["ok"] = true, ["installed"] = true });
+        }
+
+        public JsonObject? Notice => new() { ["current"] = "0.1.5", ["latest"] = "0.1.6", ["available"] = true };
+    }
+
+    static async Task<bool> WaitUntil(Func<bool> condition)
+    {
+        var until = DateTime.UtcNow.AddSeconds(10);
+        while (!condition())
+        {
+            if (DateTime.UtcNow > until)
+                return false;
+            await Task.Delay(20);
+        }
+        return true;
     }
 }

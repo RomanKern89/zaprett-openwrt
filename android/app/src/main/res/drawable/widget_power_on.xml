@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On: green ring, brand gradient, white mark. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <stroke android:width="3dp" android:color="@color/status_on" />
+            <size android:width="56dp" android:height="56dp" />
+        </shape>
+    </item>
+    <item android:bottom="5dp" android:left="5dp" android:right="5dp" android:top="5dp">
+        <shape android:shape="oval">
+            <gradient android:angle="315" android:endColor="@color/brand_blue" android:startColor="@color/brand_teal" android:type="linear" />
+        </shape>
+    </item>
+    <item android:bottom="17dp" android:drawable="@drawable/ic_zmark_white" android:left="17dp" android:right="17dp" android:top="17dp" />
+</layer-list>

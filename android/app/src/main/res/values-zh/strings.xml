@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="data_lang" tools:ignore="Untranslatable" translatable="false">zh</string>
+
+    <string name="tab_home">首页</string>
+    <string name="tab_strategies">策略</string>
+    <string name="tab_lists">网站</string>
+    <string name="tab_settings">设置</string>
+
+    <string name="action_turn_on">开启</string>
+    <string name="action_turn_off">关闭</string>
+    <string name="action_stop">停止</string>
+    <string name="action_save">保存</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_back">返回</string>
+    <string name="action_next">下一步</string>
+    <string name="action_start">开始使用</string>
+
+    <string name="status_on">绕过已开启</string>
+    <string name="status_off">绕过已关闭</string>
+    <string name="status_starting">正在启动…</string>
+    <string name="status_stopping">正在停止…</string>
+    <string name="fail_permission">需要 VPN 权限</string>
+    <string name="fail_permission_detail">没有 VPN 权限，zaprett 无法让流量经过绕过引擎。请点击按钮并允许连接。</string>
+    <string name="fail_engine">绕过引擎已停止</string>
+    <string name="fail_tunnel">无法创建 VPN</string>
+    <string name="fail_revoked">其他 VPN 已接管</string>
+    <string name="fail_snackbar">绕过未能启动。详情见 设置 → 日志。</string>
+    <string name="err_engine_crashloop">引擎一分钟内停止了三次。请尝试其他策略或发送日志。</string>
+
+    <string name="home_tap_to_start">点击开启绕过</string>
+    <string name="home_running_for">已运行 %1$s</string>
+    <string name="home_strategy">策略</string>
+    <string name="home_sites">网站</string>
+    <string name="home_services_count">已选服务：%1$d</string>
+    <string name="traffic_down">下载</string>
+    <string name="traffic_up">上传</string>
+
+    <string name="check_title">网站检测</string>
+    <string name="check_hint_on">通过绕过检测所选服务。</string>
+    <string name="check_hint_off">显示在不绕过时运营商屏蔽了哪些服务。</string>
+    <string name="check_run">检测</string>
+    <string name="check_running">检测中…</string>
+    <string name="check_result_bypass">通过绕过：%2$d 个中可打开 %1$d 个</string>
+    <string name="check_result_direct">不绕过：%2$d 个中可打开 %1$d 个</string>
+
+    <string name="update_available_title">新版本 %1$s 可用</string>
+    <string name="update_available_hint">点击更新，只需一分钟</string>
+
+    <string name="autopick_title">自动选择</string>
+    <string name="autopick_hint">zaprett 会在所选服务上逐一尝试每种策略，并推荐打开最多、速度最快的一种。</string>
+    <string name="autopick_start">开始</string>
+    <string name="autopick_again">再试一次</string>
+    <string name="autopick_apply">使用最佳策略</string>
+    <string name="autopick_open">选择策略</string>
+    <string name="autopick_baseline">不绕过</string>
+    <string name="autopick_progress">第 %1$d / %2$d 步：%3$s</string>
+    <string name="autopick_baseline_result">不绕过：%2$d 个中可打开 %1$d 个</string>
+    <string name="autopick_best">最佳：%1$s — %3$d 个中 %2$d 个</string>
+    <string name="autopick_no_blocking">即使不绕过也能打开网站：当前网络没有发现封锁。保留当前策略即可，一旦出现封锁它就会生效。</string>
+    <string name="autopick_current_best">当前策略就是最佳策略，无需更改。</string>
+    <string name="autopick_none">在此网络中没有策略有效。请检查网络连接或稍后再试。</string>
+    <string name="strategies_all">全部策略</string>
+
+    <string name="mode_title">哪些流量经过绕过</string>
+    <string name="mode_services">所选服务</string>
+    <string name="mode_all">所有网站</string>
+    <string name="mode_all_title">所有网站</string>
+    <string name="mode_services_hint">仅下方服务和您自己的网站，其余照常访问——最安全的选择。</string>
+    <string name="mode_all_hint">策略应用于除排除项外的所有网站。当所需网站不在列表中时使用。</string>
+    <string name="services_title">服务</string>
+    <string name="works_partial">部分可用</string>
+    <string name="user_domains_title">我的网站</string>
+    <string name="user_domains_count">域名：%1$d</string>
+    <string name="excludes_section">排除项</string>
+    <string name="user_excludes_title">永不处理</string>
+    <string name="user_excludes_hint">银行、政务、工作网站。您的域名：%1$d</string>
+    <string name="domains_editor_hint">每行一个域名，子域名会自动包含。</string>
+    <string name="domains_valid_count">有效域名：%1$d</string>
+
+    <string name="settings_update">更新</string>
+    <string name="settings_connection">连接</string>
+    <string name="settings_diagnostics">诊断</string>
+    <string name="settings_about">关于</string>
+    <string name="update_title">应用更新</string>
+    <string name="update_current">已安装：%1$s</string>
+    <string name="update_checking">检查中…</string>
+    <string name="update_up_to_date">已是最新版本</string>
+    <string name="update_downloading">正在下载 %1$s…</string>
+    <string name="update_ready">版本 %1$s 已下载并通过校验</string>
+    <string name="update_need_permission">请允许 zaprett 安装更新——Android 只会询问一次。</string>
+    <string name="update_error">更新失败：%1$s</string>
+    <string name="update_check">检查更新</string>
+    <string name="update_download">下载</string>
+    <string name="update_install">安装</string>
+    <string name="update_allow">允许</string>
+    <string name="update_auto">自动检查</string>
+    <string name="update_auto_hint">每天一次，从 GitHub 检查。未经您确认不会安装任何内容。</string>
+
+    <string name="quic_title">阻止 QUIC（UDP 443）</string>
+    <string name="quic_hint">浏览器和 YouTube 将改用 TCP，绕过在 TCP 上生效。仅在出现问题时关闭。</string>
+    <string name="apps_title">应用</string>
+    <string name="apps_summary_all">所有应用</string>
+    <string name="rate_per_second">%1$s/秒</string>
+    <string name="apps_summary_except">除 %1$d 个外的所有应用</string>
+    <string name="apps_summary_only">仅所选：%1$d</string>
+    <string name="apps_mode_except">除所选外全部</string>
+    <string name="apps_mode_only">仅所选</string>
+    <string name="apps_mode_except_hint">勾选的应用不经过 zaprett，例如银行或游戏。</string>
+    <string name="apps_mode_only_hint">只有勾选的应用使用 zaprett，其余照常。</string>
+    <string name="apps_search">搜索应用</string>
+    <string name="apps_show_system">显示系统应用</string>
+    <string name="boot_title">开机自动启动</string>
+    <string name="boot_hint">如果重启前绕过是开启的，重启后会自动重新开启。</string>
+    <string name="always_on_title">始终开启的 VPN</string>
+    <string name="always_on_hint">Android 系统设置：让 zaprett 一直保持开启</string>
+    <string name="debug_title">详细日志</string>
+    <string name="debug_hint">记录引擎的每个连接，仅用于排查问题。</string>
+    <string name="log_title">日志</string>
+    <string name="log_hint">引擎消息——可随问题报告一起发送</string>
+    <string name="log_share">分享</string>
+    <string name="log_clear">清空</string>
+    <string name="log_empty">日志为空。开启绕过后可查看引擎消息。</string>
+    <string name="about_text">无需 root，在手机上绕过 DPI 封锁。引擎：zapret 的 tpws。</string>
+    <string name="about_github">GitHub</string>
+    <string name="about_report">报告问题</string>
+    <string name="about_privacy">流量留在您的手机上：zaprett 是本地 VPN，没有服务器、账户或统计分析。</string>
+    <string name="about_licenses">zapret (tpws) — MIT, © bol-van. hev-socks5-tunnel — MIT, © hev. zaprett — MIT.</string>
+
+    <string name="onb1_title">被封锁的网站重新可用</string>
+    <string name="onb1_text">zaprett 改变手机与网站通信的方式，使运营商的过滤器无法识别。无需 root，也没有服务器。</string>
+    <string name="onb2_title">本地 VPN，而非远程 VPN</string>
+    <string name="onb2_text">Android 会请求允许 VPN——应用通过它看到流量。流量不会离开手机，而是直接发往网站。</string>
+    <string name="onb3_title">一键开关</string>
+    <string name="onb3_text">可在应用、桌面小部件或快捷设置磁贴中开启。如果网站仍无法打开，请尝试自动选择策略。</string>
+
+    <string name="channel_service">绕过状态</string>
+    <string name="channel_events">错误与更新</string>
+    <string name="notif_title_on">zaprett 已开启</string>
+    <string name="notif_starting">正在启动绕过…</string>
+    <string name="notif_running">%1$s · ↓ %2$s/秒 ↑ %3$s/秒</string>
+    <string name="notif_failed">绕过已停止</string>
+
+    <string name="tile_on">已开启</string>
+    <string name="tile_off">已关闭</string>
+    <string name="widget_name">zaprett 开关</string>
+    <string name="widget_description">一键开启或关闭绕过</string>
+    <string name="widget_on">已开启</string>
+    <string name="widget_off">已关闭</string>
+    <string name="widget_failed">出错——请打开应用</string>
+    <string name="shortcut_toggle">开 / 关</string>
+    <string name="shortcut_toggle_long">开启或关闭绕过</string>
+</resources>

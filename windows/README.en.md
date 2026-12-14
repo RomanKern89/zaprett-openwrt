@@ -18,8 +18,8 @@ diagnostics. The interface is available in Russian, English and Simplified Chine
 > IP address or services that have closed access for your country themselves.
 
 > [!NOTE]
-> **Download:** the [**zaprett for Windows 0.1.4**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/win-v0.1.4)
-> release (tag `win-v0.1.4`), file `zaprett-0.1.4-x64-setup.exe` (recommended) or `zaprett-0.1.4-x64.msi` (for
+> **Download:** the [**zaprett for Windows 0.1.5**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/win-v0.1.5)
+> release (tag `win-v0.1.5`), file `zaprett-0.1.5-x64-setup.exe` (recommended) or `zaprett-0.1.5-x64.msi` (for
 > administrators). The installer is not yet signed with a code-signing
 > certificate, so Windows shows a SmartScreen warning: how to verify the file and what to click is in sections
 > [4](#4-download-and-verify) and [5](#5-install). More about signing: [Code signing policy](#code-signing-policy).
@@ -48,6 +48,8 @@ numbers, addresses and version number on them are examples, yours will differ.
 13. [Notification area icon](#13-notification-area-icon)
 14. [Who can control the bypass](#14-who-can-control-the-bypass)
 15. [Updating and uninstalling](#15-updating-and-uninstalling)
+   - [Updating the app](#updating-the-app)
+   - [Uninstalling](#uninstalling)
 16. [For administrators: silent install](#16-for-administrators-silent-install)
 17. [Command line `zaprett.exe`](#17-command-line-zaprettexe)
 18. [FAQ and troubleshooting](#18-faq-and-troubleshooting)
@@ -139,8 +141,8 @@ catalog ([section 19](#19-privacy)).
 |---|---|
 | System | Windows 10 version 2004 (build 19041) or later, including **Windows 10 LTSC 2021**; Windows 11 |
 | Architecture | x64 only (64-bit Windows on Intel/AMD processors); ARM64 is not supported |
-| Rights | administrator rights **only to install and uninstall**; using the program does not need them ([section 14](#14-who-can-control-the-bypass)) |
-| Installer | `zaprett-0.1.4-x64-setup.exe` or `zaprett-0.1.4-x64.msi`, about 60 MB each |
+| Rights | administrator rights **only to install, uninstall and update with the installer** (an operator can install an update from the program window); using the program does not need them ([section 14](#14-who-can-control-the-bypass)) |
+| Installer | `zaprett-0.1.5-x64-setup.exe` or `zaprett-0.1.5-x64.msi`, about 60 MB each |
 
 **Nothing else needs to be installed** — everything is inside the installer (`setup.exe` contains the same MSI and uses
 .NET Framework 4.8, which is already part of Windows 10 2004 and later and of Windows 11):
@@ -153,25 +155,25 @@ catalog ([section 19](#19-privacy)).
 
 ## 4. Download and verify
 
-1. Open the [**zaprett for Windows 0.1.4**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/win-v0.1.4)
-   release (tag `win-v0.1.4`). Releases for routers in the same section are named differently (tags `v1.1.0-r1` and
+1. Open the [**zaprett for Windows 0.1.5**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/win-v0.1.5)
+   release (tag `win-v0.1.5`). Releases for routers in the same section are named differently (tags `v1.1.0-r1` and
    so on).
 2. Download the installer and the `SHA256SUMS` file. The release has the installer in two forms:
 
    | File | For whom |
    |---|---|
-   | **`zaprett-0.1.4-x64-setup.exe`** | **recommended for a normal install.** It contains the same MSI. Windows asks for administrator permission right after the double click, before any installer page |
-   | `zaprett-0.1.4-x64.msi` | for administrators: silent install, deployment with Group Policy ([section 16](#16-for-administrators-silent-install)) |
+   | **`zaprett-0.1.5-x64-setup.exe`** | **recommended for a normal install.** It contains the same MSI. Windows asks for administrator permission right after the double click, before any installer page |
+   | `zaprett-0.1.5-x64.msi` | for administrators: silent install, deployment with Group Policy ([section 16](#16-for-administrators-silent-install)) |
 
 3. Check that the file is neither damaged nor replaced. Open PowerShell in your downloads folder and run:
 
    ```powershell
-   Get-FileHash .\zaprett-0.1.4-x64-setup.exe -Algorithm SHA256
+   Get-FileHash .\zaprett-0.1.5-x64-setup.exe -Algorithm SHA256
    ```
 
    The `Hash` value must match the line for this file in `SHA256SUMS` (letter case does not matter); `SHA256SUMS`
-   lists both files. For the MSI use `Get-FileHash .\zaprett-0.1.4-x64.msi -Algorithm SHA256`. In the classic command
-   prompt the same check is `certutil -hashfile zaprett-0.1.4-x64-setup.exe SHA256`.
+   lists both files. For the MSI use `Get-FileHash .\zaprett-0.1.5-x64.msi -Algorithm SHA256`. In the classic command
+   prompt the same check is `certutil -hashfile zaprett-0.1.5-x64-setup.exe SHA256`.
 
 If the hashes do not match, do not run the file — download it again.
 
@@ -183,10 +185,10 @@ Authenticode-signed. Team roles, what is signed and the privacy policy: [docs/CO
 
 ## 5. Install
 
-1. **Double-click** `zaprett-0.1.4-x64-setup.exe`.
+1. **Double-click** `zaprett-0.1.5-x64-setup.exe`.
 2. **If a blue "Windows protected your PC" window appears** (SmartScreen), click **"More info"**, then **"Run anyway"**.
    Windows shows this for installers that are not signed with a code-signing certificate and have few downloads yet.
-   The zaprett 0.1.4 installer is **not yet signed**; you have verified the file with the SHA256 hash in the previous
+   The zaprett 0.1.5 installer is **not yet signed**; you have verified the file with the SHA256 hash in the previous
    step.
 3. **Windows asks "Do you want to allow this app to make changes to your device?"** — click **"Yes"**. The publisher
    is shown as unknown — the same consequence of the missing signature. If you click "No" or close the prompt,
@@ -198,8 +200,8 @@ Authenticode-signed. Team roles, what is signed and the privacy policy: [docs/CO
    unchanged):
 
    ```powershell
-   .\zaprett-0.1.4-x64-setup.exe TRANSFORMS=:1033 LANG=en       # English
-   .\zaprett-0.1.4-x64-setup.exe TRANSFORMS=:2052 LANG=zh-CN    # Chinese
+   .\zaprett-0.1.5-x64-setup.exe TRANSFORMS=:1033 LANG=en       # English
+   .\zaprett-0.1.5-x64-setup.exe TRANSFORMS=:2052 LANG=zh-CN    # Chinese
    ```
 5. Go through the installer pages:
    - **welcome** and **license** (MIT);
@@ -221,7 +223,7 @@ Authenticode-signed. Team roles, what is signed and the privacy policy: [docs/CO
 > **"Install"** at the end of the installer pages. Click **"Yes"** in that prompt. If you do not see it, it opened
 > behind other windows: click the **flashing shield icon on the taskbar**. An unanswered prompt closes by itself after
 > about 2 minutes and the installer reports "zaprett Setup Wizard was interrupted" — then run the setup again or use
-> `zaprett-0.1.4-x64-setup.exe`.
+> `zaprett-0.1.5-x64-setup.exe`.
 
 **What the installer does:** it adds the Windows service **zaprett** (it starts with Windows and does the bypass; the
 zaprett window is only a remote control for it), creates the local group **"zaprett Operators"** and adds the user who
@@ -514,7 +516,7 @@ Tabs:
 | **Bypass** | **"Turn the bypass on when Windows starts"** — only what happens after a restart; right now the bypass is turned on and off with the button on the home page. **"Show the zaprett icon at Windows sign-in"** — the icon in the notification area right after sign-in; the bypass works without it. **"Engine"** — zapret (winws) suits most providers, zapret2 (winws2) has its own set of built-in strategies. **"Watchdog"** — restarts the engine if it stops unexpectedly. **"Process IPv6"** — if your provider gives IPv6. |
 | **DNS, QUIC and games** | **"Encrypted DNS"** (DNS over HTTPS — **Windows 11 only**; not available on Windows 10 in this version). **"Block QUIC"** — helps when YouTube works in one browser but not in another. **"Game filter"** with TCP/UDP ports — an extra rule for game servers from the enabled IP network lists. |
 | **Networks** | **"Where the bypass works"**: in all networks or only in chosen Wi-Fi networks (for example, only at home). **"Do not work in a corporate network"** — in a domain (office) network the bypass switches off by itself. **Availability monitor**: "Check the sites on schedule", "How often", "Failed checks before a warning", "Repair automatically" (quick selection when sites stop opening, not more often than every 6 hours). |
-| **Updates** | **"Update strategies and lists from the repository daily"** — once a day zaprett connects to GitHub, repository CherretGit/zaprett-repo, and updates the strategies and lists installed from it; when off, they stay as they are until you update them yourself (on by default). **"How to update zaprett"** — a note that automatic program updates will come in a later version and the **"Open the releases page"** button; how to update — [section 15](#15-updating-and-uninstalling). |
+| **Updates** | **"Update strategies and lists from the repository daily"** — once a day zaprett connects to GitHub, repository CherretGit/zaprett-repo, and updates the strategies and lists installed from it; when off, they stay as they are until you update them yourself (on by default). **"Update channel"** — "Stable" or "Beta" (beta gets new features earlier and may contain errors). **"Check for updates"** — once a day the service checks whether a new version of the program is out and only tells you about it (on by default); the **"Check now"** and **"Install the update"** buttons are here too — [Updating the app](#updating-the-app). |
 | **Interface** | **"Language"** (Russian, English, Chinese — the service and the command line use the same language), **"Theme"** (light, dark, as in Windows), **"Notifications"**, **"Keep in the notification area when closed"**, **"Setup wizard"**. |
 
 > [!NOTE]
@@ -574,14 +576,15 @@ bypass off with the button on the home page or in the icon menu. Whether the ico
 decided by the check box during installation; later you change it in "Settings" → "Show the zaprett icon at Windows
 sign-in".
 
-Windows notifications come when sites stop opening and when zaprett replaced the strategy by itself (you can turn them
-off in "Settings" → "Notifications").
+Windows notifications come when sites stop opening, when zaprett replaced the strategy by itself and when a new version
+of the program is out — once per version (you can turn them off in "Settings" → "Notifications").
 
 ## 14. Who can control the bypass
 
 Any user of the computer can view the state. Changing settings and turning the bypass on and off is allowed to
 **administrators** and members of the local **"zaprett Operators"** group. The user who installed the program is
-added to the group automatically.
+added to the group automatically. The same people can install program updates: the service installs only a version
+signed with the project key ([Updating the app](#updating-the-app)).
 
 Other users see the interface in **"View only"** mode: a note at the top of the window, the controls are disabled. The
 interface language and theme are saved per user, and they can be changed in this mode too.
@@ -597,7 +600,15 @@ The same applies to the user who has just installed zaprett.
 
 ## 15. Updating and uninstalling
 
-**What is new in 0.1.4:**
+**What is new in 0.1.5:**
+
+- program updates from the program itself: once a day the service checks whether a new version is out and tells you
+  with a notification; you install it in "Settings" → "Updates" or with the `update install` command
+  ([Updating the app](#updating-the-app));
+- the description of the new version is signed, the downloaded installer is checked by size and SHA-256; settings are
+  kept on update.
+
+**What was new in 0.1.4:**
 
 - the notification area icon menu (right-click) has a new item, **"Close zaprett (turn the bypass off)"**. It closes
   zaprett completely: it turns the bypass off, closes the window and removes the icon. The older item **"Exit the
@@ -627,14 +638,57 @@ The same applies to the user who has just installed zaprett.
 - updating from 0.1.1 needs no restart: the service, the bypass and the notification area icon work right after
   setup.
 
-**Updating.** Version 0.1.4 has no automatic program updates — they will come in a later version. To update, download
-the new installer (`setup.exe` or MSI) from the [Releases](https://github.com/RomanKern89/zaprett-openwrt/releases) page (in the program,
-**"Settings" → "Open the releases page"** opens it) and run it over the installed version: the old version is
-replaced, **settings, your own lists and strategies, the icon-at-sign-in choice and the desktop shortcut choice are kept**. This is also how
-0.1.4 is installed over 0.1.3, 0.1.2, 0.1.1 and 0.1.0. An older version cannot
-be installed over a newer one.
+### Updating the app
 
-**Uninstalling.** Settings → Apps → **zaprett** → Uninstall (or Control Panel → Programs and Features). The uninstaller
+Since version 0.1.5 zaprett finds out about new versions by itself and installs them when you ask.
+
+**How you learn about a new version.** The service checks whether a new version is out 3 minutes after it starts and
+then once a day. It installs nothing by itself: the notification area icon shows the notification **"A new version of
+zaprett is available"** once per version (unless notifications are off in "Settings" → "Notifications"). To check by
+hand — "Settings" → "Updates" → **"Check now"**.
+
+**How to install.** When a new version is available, the **"Install the update"** button appears in the same place;
+confirm with **"Install"**. zaprett downloads the installer, checks it and installs it. The bypass stops for a few
+seconds, and the zaprett window restarts by itself. Administrators and members of "zaprett Operators" — the same people who can
+change settings — can install an update. The same from the command line:
+
+```powershell
+& "C:\Program Files\zaprett\zaprett.exe" update check     # is there a new version
+& "C:\Program Files\zaprett\zaprett.exe" update install   # download, check and install
+```
+
+`update install` waits until the service has downloaded and checked the file and started the installer, then prints
+"The service is restarting for the update. Check the version in a minute: zaprett version".
+
+**What is checked.** The description of the new version (the `update.json` file) is signed with the project key
+(ed25519); the service checks the signature before it reads the file. The description comes from the project's GitHub
+Pages (`romankern89.github.io`), and if that address is unreachable, the same file from `raw.githubusercontent.com`.
+The MSI installer is downloaded from the GitHub release and checked by size and SHA-256 against the signed
+description; if they do not match, the file is deleted and nothing is installed. The service does not treat an older
+or the same version as an update and does not install it.
+
+**How it works.** The MSI is saved to `%CommonProgramFiles%\zaprett\Installer\<version>` (only the system and
+administrators can write there). The installer is started by a one-shot scheduled task `\zaprett-update` running as the
+system (LocalSystem); the task is deleted after the installation. The installer log is
+`C:\ProgramData\zaprett\logs\update-<version>-<time>.log`. If the installation failed, "Settings" → "Updates" says why
+and shows the path to the log.
+
+**Settings are kept**: the update is installed the same way as a new installer over the old one — settings, your own
+lists and strategies do not change.
+
+**How to turn off the daily check.** The **"Check for updates"** switch in "Settings" → "Updates" (setting
+`update.check`; from the command line — `'{"update":{"check":false}}' | zaprett.exe settings set`). The "Check now"
+button and the `update check` / `update install` commands work with the switch off too.
+
+**Updating with a new installer** works as before: download the new installer (`setup.exe` or MSI) from the
+[Releases](https://github.com/RomanKern89/zaprett-openwrt/releases) page and run it over the installed version: the
+old version is replaced, **settings, your own lists and strategies, the icon-at-sign-in choice and the desktop
+shortcut choice are kept**. This is also how 0.1.5 is installed over 0.1.4, 0.1.3, 0.1.2, 0.1.1 and 0.1.0. An older
+version cannot be installed over a newer one.
+
+### Uninstalling
+
+Settings → Apps → **zaprett** → Uninstall (or Control Panel → Programs and Features). The uninstaller
 stops the service and the engine, unloads the WinDivert driver (only if it was loaded by zaprett's own copy — a driver
 of another program is left alone; no restart needed), removes zaprett's firewall rules, the "zaprett Operators" group,
 the icon at sign-in and the Start menu and desktop shortcuts and the kept copy of the installer, and restores the DNS servers of the network adapters if
@@ -644,7 +698,7 @@ Settings and lists in `C:\ProgramData\zaprett` are **kept** on a normal uninstal
 remove them too (from an administrator command prompt):
 
 ```powershell
-msiexec /x zaprett-0.1.4-x64.msi REMOVEDATA=1
+msiexec /x zaprett-0.1.5-x64.msi REMOVEDATA=1
 ```
 
 ## 16. For administrators: silent install
@@ -653,25 +707,25 @@ All commands are run from an administrator command prompt.
 
 ```powershell
 # silent install: turn on YouTube and Discord and start the bypass right away, installer log to a file
-msiexec /i zaprett-0.1.4-x64.msi /qn SERVICES=youtube,discord AUTOSTART=1 LANG=en /l*v install.log
+msiexec /i zaprett-0.1.5-x64.msi /qn SERVICES=youtube,discord AUTOSTART=1 LANG=en /l*v install.log
 
 # the same with setup.exe: arguments go to msiexec unchanged, the exit code is msiexec's
-.\zaprett-0.1.4-x64-setup.exe /qn SERVICES=youtube,discord AUTOSTART=1 LANG=en /l*v install.log
+.\zaprett-0.1.5-x64-setup.exe /qn SERVICES=youtube,discord AUTOSTART=1 LANG=en /l*v install.log
 
 # no notification area icon at user sign-in
-msiexec /i zaprett-0.1.4-x64.msi /qn TRAYAUTOSTART=0
+msiexec /i zaprett-0.1.5-x64.msi /qn TRAYAUTOSTART=0
 
 # no desktop shortcut
-msiexec /i zaprett-0.1.4-x64.msi /qn DESKTOPSHORTCUT=0
+msiexec /i zaprett-0.1.5-x64.msi /qn DESKTOPSHORTCUT=0
 
 # custom install folder
-msiexec /i zaprett-0.1.4-x64.msi /qn INSTALLFOLDER="D:\Apps\zaprett"
+msiexec /i zaprett-0.1.5-x64.msi /qn INSTALLFOLDER="D:\Apps\zaprett"
 
 # English installer and English program language (Chinese — TRANSFORMS=:2052 LANG=zh-CN)
-msiexec /i zaprett-0.1.4-x64.msi TRANSFORMS=:1033 LANG=en
+msiexec /i zaprett-0.1.5-x64.msi TRANSFORMS=:1033 LANG=en
 
 # silent uninstall together with settings and lists
-msiexec /x zaprett-0.1.4-x64.msi /qn REMOVEDATA=1
+msiexec /x zaprett-0.1.5-x64.msi /qn REMOVEDATA=1
 ```
 
 For Group Policy deployment use the `.msi`; `setup.exe` is handy in scripts and for running by hand.
@@ -738,9 +792,10 @@ Checks and monitoring
   log [--tail N]                  service and engine log
   page overview|lists|strategies|diagnostics
 
-DNS and settings
+DNS, settings, updates
   dns status | dns setup | dns off    encrypted DNS (Windows 11): state / turn on / restore previous settings
   settings get | settings set < json
+  update check | update install       check for / install a new version of the program
 
 Background jobs and other
   job status | job log [--tail N] | job cancel
@@ -751,8 +806,8 @@ Background jobs and other
 
 Flags: `--json` — JSON output, `--quiet` — print nothing on success, `--lang ru|en|zh-CN` — output language (the
 language from the settings by default). Help — `help`, `--help`, `-h` or `/?`. Exit codes: `0` — success, `1` —
-command failed, `2` — invalid arguments, `3` — service not available. In version 0.1.4 `update check` and
-`update install` answer that program updates are not available ([section 15](#15-updating-and-uninstalling)).
+command failed, `2` — invalid arguments, `3` — service not available. `update install` is available to
+administrators and members of "zaprett Operators" ([Updating the app](#updating-the-app)).
 
 **Data on standard input.** `settings set` and `sources save` take a JSON object; `strategy save <id>` and
 `user set <id>` take text. In PowerShell:
@@ -782,7 +837,7 @@ to your device?") and did not get a "Yes". When you install from the `.msi`, thi
 prompt closes by itself after about 2 minutes, and the setup ends without changing the computer.
 
 What to do: run the setup again and click **"Yes"** in the Windows prompt (if you do not see it, click the flashing
-shield icon on the taskbar). The easiest way is to install with **`zaprett-0.1.4-x64-setup.exe`**: it asks for
+shield icon on the taskbar). The easiest way is to install with **`zaprett-0.1.5-x64-setup.exe`**: it asks for
 permission right after it starts, before any installer page ([section 5](#5-install)).
 
 </details>
@@ -892,10 +947,13 @@ was in before the shutdown. The "Turn the bypass on when Windows starts" setting
     [zaprett-repo](https://github.com/CherretGit/zaprett-repo) catalog from GitHub and updates the items installed
     from it. Turn this off with the **"Update strategies and lists from the repository daily"** switch in
     "Settings" → "Updates" or on the last wizard step (from the command line —
-    `'{"repo":{"autoupdate":false}}' | zaprett.exe settings set`).
+    `'{"repo":{"autoupdate":false}}' | zaprett.exe settings set`);
+  - **a new version of the program** — 3 minutes after the service starts and then once a day the service downloads
+    the description of the latest version from the project's GitHub Pages (`romankern89.github.io`), falling back to
+    `raw.githubusercontent.com`. The installer itself is downloaded from the GitHub release only when you install the
+    update. Turn the daily check off with the **"Check for updates"** switch in "Settings" → "Updates".
 - If you turn on **encrypted DNS**, the computer's DNS requests go to Cloudflare's DNS over HTTPS instead of the
   provider's DNS.
-- Version 0.1.4 does not check for program updates.
 - In the diagnostic report, parameters are stripped from subscription addresses, so tokens do not end up in the
   report. The report is not sent anywhere by itself.
 
@@ -916,12 +974,17 @@ menu has the "Close zaprett (turn the bypass off)" item, and after choosing it t
 bypass is off (the `winws` engine is not running) and the service keeps running. The item being unavailable in
 view-only mode is covered by automated tests only.
 
-**Limitations of version 0.1.4:**
+Version 0.1.5 on Windows 11: installation over 0.1.4 (`msiexec /qn`); an update from the command line to a test
+version 0.1.6 through a test description address (`update check`, then `update install`) — the service and the bypass
+work, the settings did not change, the scheduled task was deleted; a description with one changed byte and an
+installer with a wrong SHA-256 were rejected, nothing was installed. The new-version notification and installing from
+the program window have not been tested live.
 
-- the installer (both `zaprett-0.1.4-x64-setup.exe` and `zaprett-0.1.4-x64.msi`) is not yet signed with a
+**Limitations of version 0.1.5:**
+
+- the installer (both `zaprett-0.1.5-x64-setup.exe` and `zaprett-0.1.5-x64.msi`) is not yet signed with a
   code-signing certificate — SmartScreen shows a warning, and the Windows permission prompt shows "Unknown publisher"
   ([section 5](#5-install));
-- no automatic program updates yet — install a new version with a new installer ([section 15](#15-updating-and-uninstalling));
 - encrypted DNS can be turned on from zaprett only on Windows 11;
 - x64 only; ARM64, Windows 7/8.1 are not supported;
 - no per-program filter: the bypass works for sites from the lists whichever program opens them;

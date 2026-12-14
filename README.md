@@ -1,28 +1,30 @@
-# zaprett для OpenWrt и Windows
+# zaprett для OpenWrt, Windows и Android
 
 **Русский** | [English](README.en.md)
 
 [![Релиз для роутера](https://img.shields.io/github/v/release/RomanKern89/zaprett-openwrt?filter=v*&label=%D1%80%D0%BE%D1%83%D1%82%D0%B5%D1%80)](https://github.com/RomanKern89/zaprett-openwrt/releases)
 [![Релиз для Windows](https://img.shields.io/github/v/release/RomanKern89/zaprett-openwrt?filter=win-v*&label=Windows)](https://github.com/RomanKern89/zaprett-openwrt/releases)
+[![Релиз для Android](https://img.shields.io/github/v/release/RomanKern89/zaprett-openwrt?filter=android-v*&label=Android)](https://github.com/RomanKern89/zaprett-openwrt/releases)
 [![Лицензия MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**Обход замедлений и блокировок по DPI** — дома для всех устройств сразу (роутер с OpenWrt) или на одном компьютере
-(Windows). Порт Android-менеджера [zaprett](https://github.com/CherretGit/zaprett-app) на движке
+**Обход замедлений и блокировок по DPI** — дома для всех устройств сразу (роутер с OpenWrt), на одном компьютере
+(Windows) или на телефоне (Android). Порт Android-менеджера [zaprett](https://github.com/CherretGit/zaprett-app) на движке
 [zapret](https://github.com/bol-van/zapret), с понятным интерфейсом на русском и английском.
 
 Это **не VPN и не прокси**: трафик никуда не перенаправляется. Меняются только первые пакеты соединений с
 выбранными сайтами — так, что оборудование провайдера не может прочитать имя сайта, а сам сайт может. Остальной
-трафик идёт как обычно: без посредников и без потери скорости.
+трафик идёт как обычно: без посредников и без потери скорости. На Android без root иначе нельзя, поэтому там
+zaprett поднимает локальный VPN — на самом телефоне, без внешних серверов: трафик по-прежнему идёт напрямую.
 
 ![Веб-интерфейс zaprett на роутере: состояние, предупреждения, проверка сайтов, монитор](docs/screenshots/01-overview.png)
 
-| | Роутер с OpenWrt | Компьютер с Windows |
-|---|---|---|
-| **Версия** | 1.1.0-r1 | 0.1.4 |
-| **Для чего** | все устройства в доме: телефоны, телевизоры, приставки, консоли | один ПК с Windows 10/11 |
-| **Установка** | бандл `.tar.gz` и `sh install.sh` | `zaprett-0.1.4-x64-setup.exe` (или MSI для администраторов) |
-| **Интерфейс** | LuCI → Службы → zaprett | приложение и значок в трее |
-| **Руководство** | [docs/GUIDE.md](docs/GUIDE.md) · [установка](docs/INSTALL.md) | [windows/README.md](windows/README.md) |
+| | Роутер с OpenWrt | Компьютер с Windows | Телефон с Android |
+|---|---|---|---|
+| **Версия** | 1.1.0-r1 | 0.1.5 | 0.1.0 |
+| **Для чего** | все устройства в доме: телефоны, телевизоры, приставки, консоли | один ПК с Windows 10/11 | телефон или планшет с Android 8.0+, без root |
+| **Установка** | бандл `.tar.gz` и `sh install.sh` | `zaprett-0.1.5-x64-setup.exe` (или MSI для администраторов) | `zaprett-0.1.0.apk` |
+| **Интерфейс** | LuCI → Службы → zaprett | приложение и значок в трее | приложение, виджет и плитка |
+| **Руководство** | [docs/GUIDE.md](docs/GUIDE.md) · [установка](docs/INSTALL.md) | [windows/README.md](windows/README.md) | [android/README.md](android/README.md) |
 
 ---
 
@@ -36,6 +38,8 @@
 - [Командная строка](#командная-строка)
 - [zaprett для Windows](#zaprett-для-windows)
   - [Установка на Windows](#установка-на-windows)
+- [zaprett для Android](#zaprett-для-android)
+  - [Установка на Android](#установка-на-android)
 - [Политика подписи кода (Code signing policy)](#политика-подписи-кода-code-signing-policy)
 - [Новое в версии 1.1](#новое-в-версии-11)
 - [Честно о возможностях](#честно-о-возможностях)
@@ -178,7 +182,7 @@ zaprett diag                  # отчёт для поиска проблем; -
 
 ## zaprett для Windows
 
-Нет роутера с OpenWrt или обход нужен только на одном компьютере? **zaprett для Windows 0.1.4** делает то же на ПК с
+Нет роутера с OpenWrt или обход нужен только на одном компьютере? **zaprett для Windows 0.1.5** делает то же на ПК с
 Windows 10 (2004 и новее, включая LTSC 2021) и Windows 11 x64:
 
 - мастер первой настройки: выбор сервисов, поиск мешающих программ, запуск и проверка сайтов;
@@ -189,10 +193,11 @@ Windows 10 (2004 и новее, включая LTSC 2021) и Windows 11 x64:
 - значок в области уведомлений: включить и выключить обход, проверить сайты, закрыть zaprett полностью;
 - интерфейс на русском, английском и китайском;
 - менять настройки могут администраторы и группа «zaprett Operators», остальным — режим «Только просмотр»;
-- тихая установка с параметрами для администраторов.
+- тихая установка с параметрами для администраторов;
+- с 0.1.5 программа сама находит и ставит новые версии, проверяя подпись и SHA-256 установщика.
 
 Один установщик — среда .NET, драйвер WinDivert и движки zapret и zapret2 уже внутри. Скачивайте
-`zaprett-0.1.4-x64-setup.exe`: он сразу спрашивает права администратора и запускает установку; сам `.msi` — для
+`zaprett-0.1.5-x64-setup.exe`: он сразу спрашивает права администратора и запускает установку; сам `.msi` — для
 администраторов и тихой установки.
 
 | | |
@@ -202,21 +207,53 @@ Windows 10 (2004 и новее, включая LTSC 2021) и Windows 11 x64:
 
 ### Установка на Windows
 
-1. Откройте выпуск [**zaprett для Windows 0.1.4**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/win-v0.1.4)
-   и скачайте `zaprett-0.1.4-x64-setup.exe` и `SHA256SUMS`.
-2. Проверьте файл в PowerShell: `Get-FileHash .\zaprett-0.1.4-x64-setup.exe -Algorithm SHA256` — значение должно
+1. Откройте выпуск [**zaprett для Windows 0.1.5**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/win-v0.1.5)
+   и скачайте `zaprett-0.1.5-x64-setup.exe` и `SHA256SUMS`.
+2. Проверьте файл в PowerShell: `Get-FileHash .\zaprett-0.1.5-x64-setup.exe -Algorithm SHA256` — значение должно
    совпасть со строкой в `SHA256SUMS`.
 3. Запустите файл. Установщик пока не подписан, поэтому в окне «Система Windows защитила ваш компьютер» нажмите
    **«Подробнее» → «Выполнить в любом случае»**, а в окне «Разрешить этому приложению вносить изменения?» — **«Да»**.
 4. Пройдите страницы установщика (значок при входе и ярлык на рабочем столе включены по умолчанию) и нажмите «Готово» —
    откроется мастер: выберите сервисы, и zaprett сам подберёт работающую стратегию.
 
-Обновление — тот же `setup.exe` поверх установленной версии, настройки сохраняются. Тихая установка и развёртывание —
+Новые версии zaprett предлагает сам (с 0.1.5); можно и запустить новый `setup.exe` поверх установленной версии —
+настройки сохраняются. Тихая установка и развёртывание —
 файл `.msi` ([раздел 16](windows/README.md#16-для-администраторов-тихая-установка)). Подробно со снимками экрана —
 [разделы 4–6 руководства](windows/README.md#4-скачивание-и-проверка-файла).
 
 Установка, проверка файла по SHA256 и все возможности — **[руководство zaprett для Windows](windows/README.md)**
 ([English](windows/README.en.md), [简体中文](windows/README.zh-CN.md)).
+
+## zaprett для Android
+
+Обход нужен на телефоне — дома, в мобильной сети, в поездке? **zaprett для Android 0.1.0** работает без root:
+
+- локальный VPN на самом телефоне: трафик идёт напрямую, без чужих серверов, а обход применяется только к выбранным
+  сайтам;
+- 10 стратегий `tpws` и автоподбор, который честно скажет, если блокировок в этой сети нет;
+- 13 сервисов из каталога роутера, свои домены и исключения;
+- выбор приложений: все, кроме отмеченных, или только отмеченные;
+- блокировка QUIC, проверка сайтов, журнал движка;
+- виджет на рабочий стол, плитка в быстрых настройках, ярлык, автозапуск и системный «Постоянный VPN»;
+- обновление внутри приложения с проверкой SHA-256 и подписи;
+- Material 3, светлая и тёмная тема, русский, английский и китайский.
+
+Android 8.0 и новее; один APK около 2,6 МБ для всех процессоров (arm64, armv7, x86_64, x86).
+
+| | | |
+|---|---|---|
+| [![Главная](android/docs/img/home-en.png)](android/docs/img/home-en.png) | [![Стратегии](android/docs/img/strategies-en.png)](android/docs/img/strategies-en.png) | [![Тёмная тема](android/docs/img/home-dark-ru.png)](android/docs/img/home-dark-ru.png) |
+| **Главная**: одна кнопка, скорость, сайты | **Стратегии** и автоподбор | Тёмная тема |
+
+### Установка на Android
+
+1. Откройте выпуск [**zaprett для Android 0.1.0**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.1.0)
+   и скачайте `zaprett-0.1.0.apk`.
+2. Откройте файл и разрешите установку из этого источника, когда Android спросит.
+3. Запустите zaprett, нажмите большую кнопку и подтвердите запрос на подключение VPN.
+
+Дальнейшие версии приложение предложит само. Все возможности, проверка подписи и ответы на вопросы —
+**[руководство zaprett для Android](android/README.md)** ([English](android/README.en.md), [中文](android/README.zh-CN.md)).
 
 ## Политика подписи кода (Code signing policy)
 
@@ -269,6 +306,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 | [docs/INSTALL.md](docs/INSTALL.md) · [EN](docs/INSTALL.en.md) | установка по SSH и через LuCI, онлайн-фид, обновление, удаление, после смены прошивки, ошибки установщика |
 | [windows/README.md](windows/README.md) | zaprett для Windows: установка, мастер, все страницы, командная строка |
 | [docs/CODE_SIGNING.ru.md](docs/CODE_SIGNING.ru.md) | политика подписи кода Windows-приложения |
+| [android/README.md](android/README.md) | zaprett для Android: установка, экраны, виджет, обновление, ограничения |
 | [docs/LISTS.md](docs/LISTS.md) | какие списки встроены, откуда взяты, что включать под объём памяти |
 | [docs/LUCI.md](docs/LUCI.md) | устройство веб-интерфейса и соответствие Android-версии |
 | [docs/BACKEND.md](docs/BACKEND.md) | CLI, устройство службы, отладка |
@@ -278,7 +316,8 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 
 ## Благодарности и лицензии
 
-- [bol-van/zapret](https://github.com/bol-van/zapret) — движок nfqws (MIT).
+- [bol-van/zapret](https://github.com/bol-van/zapret) — движки nfqws и tpws (MIT).
+- [heiher/hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) — туннель Android-приложения (MIT).
 - [CherretGit/zaprett-app](https://github.com/CherretGit/zaprett-app) и
   [egor-white/zaprett](https://github.com/egor-white/zaprett) — оригинальный менеджер и модель стратегий и списков.
 - [CherretGit/zaprett-repo](https://github.com/CherretGit/zaprett-repo) — стратегии и списки (лицензия не указана).

@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using Zaprett.Core.Platform;
@@ -43,16 +42,4 @@ public sealed partial class NetworkList(Func<IReadOnlyList<NetworkProfile>>? sou
         }
         return list;
     }
-}
-
-/// <summary><see cref="IUpdateControl"/> until the signed update manifest exists (winsetup): not_supported.</summary>
-public sealed class UpdateControlStub : IUpdateControl
-{
-    private static JsonObject NotSupported() => new()
-    {
-        ["ok"] = false, ["error"] = "not_supported", ["message"] = "Program updates are not available in this build",
-    };
-
-    public Task<JsonObject> CheckAsync(string channel, CancellationToken ct) => Task.FromResult(NotSupported());
-    public Task<JsonObject> InstallAsync(string channel, CancellationToken ct) => Task.FromResult(NotSupported());
 }

@@ -449,9 +449,18 @@ public class SystemReadOnlyTests
         string netsh = Path.Combine(Environment.SystemDirectory, "netsh.exe");
         var missing = await runner.RunAsync(netsh, FirewallControl.ShowArgs(), TimeSpan.FromSeconds(30), default);
         Assert.Equal(1, missing.ExitCode);   // "zaprett QUIC block" is not on this workstation
-        var existing = await runner.RunAsync(netsh, ["advfirewall", "firewall", "show", "rule", "name=Microsoft 365 Copilot"], TimeSpan.FromSeconds(30), default);
+        // any rule of this workstation whose name has a space, read through the firewall COM API (Get-NetFirewallRule needs
+        // elevation); a fixed name such as "Microsoft 365 Copilot" disappears
+        // with Windows updates: it did by 2026-12-14)
+        var list = await runner.RunAsync(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
+            ["-NoProfile", "-NonInteractive", "-Command",
+             "(New-Object -ComObject HNetCfg.FwPolicy2).Rules | Where-Object { $_.Name -match '^[A-Za-z0-9]+( [A-Za-z0-9]+)+$' } | Select-Object -First 1 -ExpandProperty Name"],
+            TimeSpan.FromSeconds(60), default);
+        string name = list.StdOut.Trim();
+        Assert.Contains(" ", name, StringComparison.Ordinal);
+        var existing = await runner.RunAsync(netsh, ["advfirewall", "firewall", "show", "rule", "name=" + name], TimeSpan.FromSeconds(30), default);
         Assert.Equal(0, existing.ExitCode);
-        var wrong = await runner.RunAsync(netsh, ["advfirewall", "firewall", "show", "rule", "name=Microsoft 365 Copilotx"], TimeSpan.FromSeconds(30), default);
+        var wrong = await runner.RunAsync(netsh, ["advfirewall", "firewall", "show", "rule", "name=" + name + "x"], TimeSpan.FromSeconds(30), default);
         Assert.Equal(1, wrong.ExitCode);
     }
 

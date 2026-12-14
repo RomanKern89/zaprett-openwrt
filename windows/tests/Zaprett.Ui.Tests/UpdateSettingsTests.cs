@@ -47,7 +47,7 @@ public sealed class UpdateSettingsTests
         Assert.True(vm.ShowUpdateControls);
         Assert.False(vm.ShowUpdatesUnavailable);
         Assert.True(vm.UpdateAvailable);
-        Assert.Equal(L.F("Settings.Update.Available", "0.3.0"), vm.UpdateText);
+        Assert.Equal(L.F("Settings.Update.AvailableFrom", "0.3.0", "0.2.0"), vm.UpdateText);
     }
 
     [Fact]
@@ -94,5 +94,121 @@ public sealed class UpdateSettingsTests
         Assert.Contains("Vm.ShowUpdateControls", Card(check), StringComparison.Ordinal);
         Assert.Contains("Vm.ShowUpdatesUnavailable", Card(manual), StringComparison.Ordinal);
         Assert.Contains("NavigateUri=\"{x:Bind Vm.ReleasesUri}\"", xaml, StringComparison.Ordinal);
+    }
+
+    /* ---------- 0.1.5: the service updates the program ---------- */
+
+    private sealed class UpdateService
+    {
+        public Queue<JsonObject> Jobs { get; } = new();
+        public JsonObject? Status { get; set; }
+
+        public JsonObject Answer(string method, JsonObject? args) => method switch
+        {
+            "settings.get" => Make.Json("""{"ok":true,"settings":{"main":{},"update":{"channel":"stable","check":true}}}"""),
+            "update.check" => Make.Json("""{"ok":true,"current":"0.1.5","latest":"0.1.6","available":true,"update_available":true}"""),
+            "update.install" => Make.Json("""{"ok":true,"job":{"id":"u1","name":"update-install"}}"""),
+            "job.status" => new JsonObject { ["ok"] = true, ["job"] = Jobs.Count > 1 ? Jobs.Dequeue() : Jobs.Peek().DeepClone() },
+            "status" or "page" => Status?.DeepClone().AsObject() ?? Make.Json("""{"ok":true}"""),
+            _ => Make.Json("""{"ok":true}"""),
+        };
+    }
+
+    private static JsonObject UJob(string state, int pct, string msg, string? error = null) => new()
+    {
+        ["id"] = "u1", ["name"] = "update-install", ["state"] = state, ["progress"] = pct, ["message"] = msg,
+        ["result"] = error == null ? new JsonObject { ["ok"] = true } : new JsonObject { ["ok"] = false, ["error"] = error, ["message"] = msg },
+    };
+
+    [Fact]
+    public async Task Available_update_names_both_versions_and_installs_with_progress()
+    {
+        L.SetLanguage("ru");
+        var svc = new UpdateService();
+        svc.Jobs.Enqueue(UJob("running", 40, "Загрузка версии 0.1.6"));
+        svc.Jobs.Enqueue(UJob("done", 100, "Установка версии 0.1.6 запущена"));
+        var client = new ScriptedClient(svc.Answer);
+        var state = new AppState(client, new FakePlatform(), UiPrefs.Load(null)) { JobPoll = TimeSpan.FromMilliseconds(1) };
+        var vm = new SettingsViewModel(state, null);
+        await vm.LoadAsync();
+        Assert.True(vm.ShowUpdateControls);
+        Assert.True(vm.UpdateAvailable);
+        Assert.Equal(L.F("Settings.Update.AvailableFrom", "0.1.6", "0.1.5"), vm.UpdateText);
+        var texts = new List<string>();
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.UpdateText))
+                texts.Add(vm.UpdateText);
+        };
+        await vm.InstallUpdateCommand.ExecuteAsync(null);
+        Assert.Contains(L.F("Settings.Update.Progress", 40, "Загрузка версии 0.1.6"), texts);
+        Assert.Equal(L.T("Settings.Update.Installing"), vm.UpdateText);
+        Assert.False(vm.UpdateAvailable);
+        Assert.False(vm.HasMessage);
+        Assert.Single(client.Calls, c => c.Method == "update.install");
+    }
+
+    [Fact]
+    public async Task A_failed_install_is_shown_as_an_install_error()
+    {
+        L.SetLanguage("en");
+        var svc = new UpdateService();
+        svc.Jobs.Enqueue(UJob("failed", 88, "The downloaded file does not match", "bad_package"));
+        var state = new AppState(new ScriptedClient(svc.Answer), new FakePlatform(), UiPrefs.Load(null)) { JobPoll = TimeSpan.FromMilliseconds(1) };
+        var vm = new SettingsViewModel(state, null);
+        await vm.LoadAsync();
+        await vm.InstallUpdateCommand.ExecuteAsync(null);
+        Assert.True(vm.HasMessage);
+        Assert.Equal(L.T("Settings.Err.UpdateInstall"), vm.MessageTitle);
+        Assert.True(vm.UpdateAvailable);
+    }
+
+    [Fact]
+    public async Task A_failed_last_update_is_told_in_the_settings()
+    {
+        L.SetLanguage("en");
+        var svc = new UpdateService
+        {
+            Status = Make.Json("""{"ok":true,"running":true,"update":{"current":"0.1.5","install":{"state":"failed","version":"0.1.6","message":"msiexec exit code 1603","log":"C:\\ProgramData\\zaprett\\logs\\update-0.1.6.log"}}}"""),
+        };
+        var state = new AppState(new ScriptedClient(svc.Answer), new FakePlatform(), UiPrefs.Load(null));
+        await state.RefreshAsync();
+        var vm = new SettingsViewModel(state, null);
+        await vm.LoadAsync();
+        Assert.Contains("1603", vm.UpdateText, StringComparison.Ordinal);
+        Assert.Contains("update-0.1.6.log", vm.UpdateText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task New_version_from_the_daily_check_is_told_once_per_version()
+    {
+        L.SetLanguage("ru");
+        var svc = new UpdateService { Status = Make.Json("""{"ok":true,"running":true,"update":{"current":"0.1.5","latest":"0.1.6","available":true}}""") };
+        var platform = new FakePlatform();
+        var prefsPath = Path.Combine(Path.GetTempPath(), "zaprett-ui-test-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            var state = new AppState(new ScriptedClient(svc.Answer), platform, UiPrefs.Load(prefsPath));
+            await state.RefreshAsync();
+            await state.RefreshAsync();
+            var (title, text) = Assert.Single(platform.Notifications);
+            Assert.Equal(L.T("Toast.Update.Title"), title);
+            Assert.Contains("0.1.6", text, StringComparison.Ordinal);
+            // the next sign-in: the same version is not told again, a newer one is
+            var again = new AppState(new ScriptedClient(svc.Answer), platform, UiPrefs.Load(prefsPath));
+            await again.RefreshAsync();
+            Assert.Single(platform.Notifications);
+            svc.Status = Make.Json("""{"ok":true,"running":true,"update":{"current":"0.1.5","latest":"0.1.7","available":true}}""");
+            await again.RefreshAsync();
+            Assert.Equal(2, platform.Notifications.Count);
+            // nothing to tell when the check found nothing new
+            svc.Status = Make.Json("""{"ok":true,"running":true,"update":{"current":"0.1.7","latest":"0.1.7","available":false}}""");
+            await new AppState(new ScriptedClient(svc.Answer), platform, UiPrefs.Load(null)).RefreshAsync();
+            Assert.Equal(2, platform.Notifications.Count);
+        }
+        finally
+        {
+            File.Delete(prefsPath);
+        }
     }
 }
