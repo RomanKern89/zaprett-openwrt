@@ -18,8 +18,10 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Shield
@@ -131,6 +133,16 @@ fun SettingsScreen(vm: MainViewModel, padding: PaddingValues, openApps: () -> Un
         item {
             ToggleCard(Icons.Rounded.Speed, stringResource(R.string.quic_title), stringResource(R.string.quic_hint), settings.blockQuic) { on ->
                 vm.change { it.copy(blockQuic = on) }
+            }
+        }
+        item {
+            ToggleCard(Icons.AutoMirrored.Rounded.Send, stringResource(R.string.telegram_title), stringResource(R.string.telegram_hint), settings.telegramBridge) { on ->
+                vm.change { it.copy(telegramBridge = on) }
+            }
+        }
+        item {
+            ToggleCard(Icons.Rounded.Dns, stringResource(R.string.dns_title), stringResource(R.string.dns_hint), settings.secureDns) { on ->
+                vm.change { it.copy(secureDns = on) }
             }
         }
         item {

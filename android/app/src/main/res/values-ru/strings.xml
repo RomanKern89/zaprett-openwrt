@@ -97,6 +97,12 @@
     <string name="update_auto">Проверять автоматически</string>
     <string name="update_auto_hint">Раз в день, с GitHub. Без вас ничего не устанавливается.</string>
 
+    <string name="check_telegram_app">Приложение Telegram</string>
+    <string name="telegram_sites_note">Включает обход для сайтов Telegram и ссылок t.me. Приложение Telegram работает отдельно от этого переключателя: «Настройки» → «Telegram через WebSocket». Звонки не затрагиваются.</string>
+    <string name="telegram_title">Telegram через WebSocket</string>
+    <string name="telegram_hint">Telegram замедляют по адресам серверов, и стратегии ему не помогают. zaprett соединяет приложение через веб-входы самого Telegram.</string>
+    <string name="dns_title">Защищённый DNS</string>
+    <string name="dns_hint">Узнаёт адреса сайтов у Google или Cloudflare по HTTPS — провайдер не может их подменить. Если они не отвечают, работает обычный DNS телефона.</string>
     <string name="quic_title">Блокировать QUIC (UDP 443)</string>
     <string name="quic_hint">Браузеры и YouTube тогда идут по TCP, где работает обход. Отключайте, только если что-то сломалось.</string>
     <string name="apps_title">Приложения</string>
@@ -124,7 +130,7 @@
     <string name="about_text">Обход DPI-блокировок на телефоне, без root. Движок — tpws из zapret.</string>
     <string name="about_github">GitHub</string>
     <string name="about_report">Сообщить о проблеме</string>
-    <string name="about_privacy">Трафик остаётся на телефоне: zaprett — локальный VPN, без серверов, аккаунтов и аналитики.</string>
+    <string name="about_privacy">Трафик не уходит на чужие серверы: zaprett — локальный VPN без своих серверов, аккаунтов и аналитики. При включённом защищённом DNS адреса сайтов запрашиваются у Google или Cloudflare.</string>
     <string name="about_licenses">zapret (tpws) — MIT, © bol-van. hev-socks5-tunnel — MIT, © hev. zaprett — MIT.</string>
 
     <string name="onb1_title">Заблокированное снова открывается</string>

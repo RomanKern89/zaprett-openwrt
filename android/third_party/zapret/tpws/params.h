@@ -117,6 +117,8 @@ struct params_s
 	bool fix_seg_avail;
 	bool no_resolve;
 	uint16_t socks_udp_port; // zaprett-android: socks udp relay
+	uint16_t socks_tg_port; // zaprett-android: telegram bridge
+	uint16_t socks_dns_port; // zaprett-android: app dns
 	bool skip_nodelay;
 	bool daemon;
 	bool droproot;

@@ -26,7 +26,7 @@ This is a port of the Android manager [zaprett](https://github.com/CherretGit/za
 |---|---|---|---|
 | **Version** | 1.1.0-r1 | 0.1.5 | 0.1.0 |
 | **For** | every device at home: phones, TVs, set-top boxes, consoles | one Windows 10/11 PC | a phone or tablet with Android 8.0+, no root |
-| **Install** | a `.tar.gz` bundle and `sh install.sh` | `zaprett-0.1.5-x64-setup.exe` (or the MSI for administrators) | `zaprett-0.1.0.apk` |
+| **Install** | a `.tar.gz` bundle and `sh install.sh` | `zaprett-0.1.5-x64-setup.exe` (or the MSI for administrators) | `zaprett-0.2.0.apk` |
 | **Interface** | LuCI → Services → zaprett | an app with a tray icon | an app, a widget and a tile |
 | **Guide** | [docs/GUIDE.en.md](docs/GUIDE.en.md) · [install](docs/INSTALL.en.md) | [windows/README.en.md](windows/README.en.md) | [android/README.en.md](android/README.en.md) |
 
@@ -266,12 +266,13 @@ Installation, SHA256 verification and all features: **[zaprett for Windows guide
 
 ## zaprett for Android
 
-Need the bypass on your phone — at home, on mobile data, while travelling? **zaprett for Android 0.1.0** works without
+Need the bypass on your phone — at home, on mobile data, while travelling? **zaprett for Android 0.2.0** works without
 root:
 
 - a local VPN on the phone itself: traffic goes straight out, through nobody's server, and the bypass applies only to
   the sites you selected;
 - 10 `tpws` strategies and auto-pick, which tells you plainly when this network blocks nothing;
+- the Telegram app works through Telegram's own web entrances, and Secure DNS keeps site addresses from being replaced;
 - 13 services from the router catalog, your own domains and exclusions;
 - per-app choice: all except the ticked apps, or only the ticked ones;
 - QUIC blocking, site check, engine log;
@@ -288,8 +289,8 @@ Android 8.0 or newer; one APK of about 2.6 MB for every CPU (arm64, armv7, x86_6
 
 ### Install on Android
 
-1. Open the release [**zaprett for Android 0.1.0**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.1.0)
-   and download `zaprett-0.1.0.apk`.
+1. Open the release [**zaprett for Android 0.2.0**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.2.0)
+   and download `zaprett-0.2.0.apk`.
 2. Open the file and allow installs from this source when Android asks.
 3. Start zaprett, tap the big button and accept the VPN connection request.
 

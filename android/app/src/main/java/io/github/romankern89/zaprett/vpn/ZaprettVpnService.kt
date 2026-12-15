@@ -20,10 +20,12 @@ import io.github.romankern89.zaprett.ZaprettApp
 import io.github.romankern89.zaprett.data.AppsMode
 import io.github.romankern89.zaprett.data.DomainList
 import io.github.romankern89.zaprett.engine.ListMode
+import io.github.romankern89.zaprett.engine.SecureDns
 import io.github.romankern89.zaprett.engine.Strategies
 import io.github.romankern89.zaprett.engine.TpwsConfig
 import io.github.romankern89.zaprett.engine.TpwsProcess
 import io.github.romankern89.zaprett.engine.UdpRelay
+import io.github.romankern89.zaprett.telegram.TelegramBridge
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
@@ -32,7 +34,8 @@ import java.util.concurrent.TimeUnit
 /**
  * The bypass without root: a local VPN catches the traffic of all apps (except excluded ones and this app),
  * hev-socks5-tunnel turns it into SOCKS5 connections, and tpws (zapret) forwards them to the network,
- * applying the chosen strategy to the sites from the enabled lists. UDP goes through [UdpRelay].
+ * applying the chosen strategy to the sites from the enabled lists. UDP goes through [UdpRelay], connections to
+ * Telegram through [TelegramBridge], and site names are resolved by [SecureDns].
  */
 class ZaprettVpnService : VpnService() {
     private val app get() = ZaprettApp.instance
@@ -41,6 +44,8 @@ class ZaprettVpnService : VpnService() {
     private var tun: ParcelFileDescriptor? = null
     private var tpws: TpwsProcess? = null
     private var relay: UdpRelay? = null
+    private var dns: SecureDns? = null
+    private var telegram: TelegramBridge? = null
     private var statsTask: ScheduledFuture<*>? = null
     private var restarts = ArrayDeque<Long>()
     @Volatile private var stopping = false
@@ -78,9 +83,17 @@ class ZaprettVpnService : VpnService() {
         EngineState.set(EngineStatus.Starting)
         val s = app.settings.value
         val engine = try {
-            val r = UdpRelay(blockQuic = s.blockQuic).start()
+            val d = SecureDns(s.secureDns, app.log::add).serve()
+            dns = d
+            val r = UdpRelay(blockQuic = s.blockQuic, resolve = d::resolve).start()
             relay = r
-            TpwsProcess.start(this, buildConfig(r.port), app.log).also { tpws = it }
+            val tg = if (s.telegramBridge) TelegramBridge({ d.resolve(it).hostAddress }, app.log::add).start() else null
+            telegram = tg
+            TpwsProcess.start(this, buildConfig(r.port, d.port, tg?.port), app.log).also {
+                tpws = it
+                d.useEngine(it.config.socksPort)
+                tg?.enginePort = it.config.socksPort
+            }
         } catch (e: Exception) {
             app.log.add("engine failed: ${e.message}")
             fail(FailReason.ENGINE, e.message ?: e.toString())
@@ -106,13 +119,13 @@ class ZaprettVpnService : VpnService() {
         }
         val strategy = Strategies.byId(s.strategyId)
         EngineState.set(EngineStatus.Running(System.currentTimeMillis(), strategy.id))
-        app.log.add("running: strategy ${strategy.id}, lists ${s.listMode}, udp relay ${relay?.port}")
+        app.log.add("running: strategy ${strategy.id}, lists ${s.listMode}, udp relay ${relay?.port}, telegram bridge ${telegram?.port ?: "off"}, secure dns ${if (s.secureDns) "on" else "off"}")
         updateNotification()
         startWatchers()
         requestTileUpdate()
     }
 
-    private fun buildConfig(udpPort: Int): TpwsConfig {
+    private fun buildConfig(udpPort: Int, dnsPort: Int, telegramPort: Int?): TpwsConfig {
         val s = app.settings.value
         val hostlists = if (s.listMode == ListMode.SERVICES) {
             app.bundle.hostlistFiles(s.services) + listOfNotNull(app.bundle.writeUserList("user.txt", DomainList.parse(s.userDomains)))
@@ -128,6 +141,8 @@ class ZaprettVpnService : VpnService() {
             hostlists = hostlists,
             excludeLists = excludes,
             debug = s.debugLog,
+            telegramPort = telegramPort,
+            dnsPort = dnsPort,
         )
     }
 
@@ -241,8 +256,12 @@ class ZaprettVpnService : VpnService() {
         tun = null
         runCatching { tpws?.close() }
         tpws = null
+        runCatching { telegram?.close() }
+        telegram = null
         runCatching { relay?.close() }
         relay = null
+        runCatching { dns?.close() }
+        dns = null
         if (keepService) return
         EngineState.set(finalStatus ?: EngineStatus.Stopped)
         if (finalStatus is EngineStatus.Failed) notifyFailure(finalStatus)

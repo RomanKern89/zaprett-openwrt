@@ -490,9 +490,70 @@ static int connect_remote(const struct sockaddr *remote_addr, int mss)
 	return remote_fd;
 }
 
+// zaprett-android: telegram bridge
+// Telegram apps connect to the data centers by address, without a host name. Networks are from
+// https://core.telegram.org/resources/cidr.txt plus 95.161.76.0/24 (built into the Android app).
+static bool is_telegram_addr(const struct sockaddr *sa)
+{
+	if (sa->sa_family==AF_INET)
+	{
+		static const struct { uint32_t net; uint8_t len; } n4[] = {
+			{0x5B6C3800,22},{0x5B6C0400,22},{0x5B6C0800,22},{0x5B6C1000,22},{0x5B6C0C00,22},
+			{0x959AA000,20},{0x5B69C000,23},{0x5B6C1400,22},{0xB94C9700,24},{0x5FA14C00,24}
+		};
+		uint32_t a = ntohl(((const struct sockaddr_in*)sa)->sin_addr.s_addr);
+		for (size_t i=0;i<sizeof(n4)/sizeof(*n4);i++)
+			if (!((a ^ n4[i].net) >> (32-n4[i].len))) return true;
+	}
+	else if (sa->sa_family==AF_INET6)
+	{
+		static const struct { uint8_t net[6]; uint8_t bytes; } n6[] = {
+			{{0x20,0x01,0x0b,0x28,0xf2,0x3d},6},{{0x20,0x01,0x0b,0x28,0xf2,0x3f},6},
+			{{0x20,0x01,0x06,0x7c,0x04,0xe8},6},{{0x20,0x01,0x0b,0x28,0xf2,0x3c},6},
+			{{0x2a,0x0a,0xf2,0x80,0,0},4}
+		};
+		const uint8_t *a = ((const struct sockaddr_in6*)sa)->sin6_addr.s6_addr;
+		for (size_t i=0;i<sizeof(n6)/sizeof(*n6);i++)
+			if (!memcmp(a,n6[i].net,n6[i].bytes)) return true;
+	}
+	return false;
+}
+// The bridge learns the original destination from a fixed 23-byte header: "ZTG1", family (4/6), port, address.
+static bool tg_bridge_send_header(tproxy_conn_t *conn)
+{
+	uint8_t h[23];
+	memset(h,0,sizeof(h));
+	memcpy(h,"ZTG1",4);
+	if (conn->dest.sa_family==AF_INET)
+	{
+		h[4] = 4;
+		memcpy(h+5,&((struct sockaddr_in*)&conn->dest)->sin_port,2);
+		memcpy(h+7,&((struct sockaddr_in*)&conn->dest)->sin_addr,4);
+	}
+	else
+	{
+		h[4] = 6;
+		memcpy(h+5,&((struct sockaddr_in6*)&conn->dest)->sin6_port,2);
+		memcpy(h+7,&((struct sockaddr_in6*)&conn->dest)->sin6_addr,16);
+	}
+	return send(conn->fd,h,sizeof(h),MSG_DONTWAIT|MSG_NOSIGNAL)==sizeof(h);
+}
+
 static bool connect_remote_conn(tproxy_conn_t *conn)
 {
 	int mss=0;
+
+	if (params.socks_tg_port && conn->conn_type==CONN_TYPE_SOCKS && !conn->track.hostname && is_telegram_addr((struct sockaddr *)&conn->dest)) // zaprett-android: telegram bridge
+	{
+		struct sockaddr_in sa;
+		memset(&sa,0,sizeof(sa));
+		sa.sin_family = AF_INET;
+		sa.sin_port = htons(params.socks_tg_port);
+		sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+		VPRINT("telegram address, using the bridge\n");
+		conn->partner->tg_bridge = true;
+		return (conn->partner->fd = connect_remote((struct sockaddr *)&sa, 0))>=0;
+	}
 
 	if (conn->track.hostname)
 		if (!ipcache_put_hostname(conn->dest.sa_family==AF_INET ? &((struct sockaddr_in*)&conn->dest)->sin_addr : NULL, conn->dest.sa_family==AF_INET6 ? &((struct sockaddr_in6*)&conn->dest)->sin6_addr : NULL , conn->track.hostname, conn->track.hostname_is_ip))
@@ -760,6 +821,7 @@ static bool check_connection_attempt(tproxy_conn_t *conn, int efd)
 			return false;
 		}
 		conn->state = CONN_AVAILABLE;
+		if (conn->tg_bridge && !tg_bridge_send_header(conn)) return false; // zaprett-android: telegram bridge
 	}
 	proxy_remote_conn_ack(conn,get_so_error(conn->fd));
 	return !errn;

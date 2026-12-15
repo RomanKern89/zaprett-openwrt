@@ -239,7 +239,7 @@ fun HomeScreen(
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Text("${svc?.name(lang) ?: r.serviceId}: ${r.ok}/${r.total}", style = MaterialTheme.typography.bodyMedium)
+                                Text("${svc?.name(lang) ?: stringResource(R.string.check_telegram_app)}: ${r.ok}/${r.total}", style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                         Spacer(Modifier.height(8.dp))

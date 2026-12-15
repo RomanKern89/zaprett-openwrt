@@ -97,7 +97,12 @@ fun ListsScreen(vm: MainViewModel, padding: PaddingValues) {
                                     StatusPill(stringResource(R.string.works_partial), status.warn)
                                 }
                             }
-                            Text(s.description(lang), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                // The catalog text describes the router, where the Telegram app is not covered.
+                                if (s.id == "telegram") stringResource(R.string.telegram_sites_note) else s.description(lang),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                         Spacer(Modifier.width(12.dp))
                         Switch(checked = on, onCheckedChange = null)

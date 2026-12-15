@@ -97,6 +97,12 @@
     <string name="update_auto">自动检查</string>
     <string name="update_auto_hint">每天一次，从 GitHub 检查。未经您确认不会安装任何内容。</string>
 
+    <string name="check_telegram_app">Telegram 应用</string>
+    <string name="telegram_sites_note">用于 Telegram 网站和 t.me 链接。Telegram 应用不受此开关影响，见「设置」→「通过 WebSocket 连接 Telegram」。通话不在支持范围内。</string>
+    <string name="telegram_title">通过 WebSocket 连接 Telegram</string>
+    <string name="telegram_hint">运营商按服务器地址对 Telegram 限速，策略对它无效。zaprett 改为通过 Telegram 自己的网页入口连接。</string>
+    <string name="dns_title">安全 DNS</string>
+    <string name="dns_hint">通过 HTTPS 向 Google 或 Cloudflare 查询网站地址，运营商无法篡改。若无响应，则使用手机自带的 DNS。</string>
     <string name="quic_title">阻止 QUIC（UDP 443）</string>
     <string name="quic_hint">浏览器和 YouTube 将改用 TCP，绕过在 TCP 上生效。仅在出现问题时关闭。</string>
     <string name="apps_title">应用</string>
@@ -124,7 +130,7 @@
     <string name="about_text">无需 root，在手机上绕过 DPI 封锁。引擎：zapret 的 tpws。</string>
     <string name="about_github">GitHub</string>
     <string name="about_report">报告问题</string>
-    <string name="about_privacy">流量留在您的手机上：zaprett 是本地 VPN，没有服务器、账户或统计分析。</string>
+    <string name="about_privacy">流量不经过第三方服务器：zaprett 是本地 VPN，没有自己的服务器、账号或统计。开启安全 DNS 时，网站地址向 Google 或 Cloudflare 查询。</string>
     <string name="about_licenses">zapret (tpws) — MIT, © bol-van. hev-socks5-tunnel — MIT, © hev. zaprett — MIT.</string>
 
     <string name="onb1_title">被封锁的网站重新可用</string>

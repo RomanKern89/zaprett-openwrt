@@ -49,6 +49,7 @@ struct tproxy_conn
 {
 	bool listener; // true - listening socket. false = connecion socket
 	bool remote; // false - accepted, true - connected
+	bool tg_bridge; // zaprett-android: telegram bridge (remote leg goes to the app)
 	int efd; // epoll fd
 	int fd;
 	int splice_pipe[2];

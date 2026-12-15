@@ -22,7 +22,10 @@ import java.util.concurrent.atomic.AtomicLong
  * tpws applies the strategy. Everything else (voice calls, games, DNS of apps that bypass the system
  * resolver) works as without the VPN.
  */
-class UdpRelay(private val blockQuic: Boolean) : Closeable {
+class UdpRelay(
+    private val blockQuic: Boolean,
+    private val resolve: (String) -> InetAddress = { InetAddress.getByName(it) },
+) : Closeable {
     private val selector = Selector.open()
     private val relay: DatagramChannel = DatagramChannel.open().apply {
         configureBlocking(false)
@@ -106,7 +109,7 @@ class UdpRelay(private val blockQuic: Boolean) : Closeable {
             return
         }
         resolver.execute {
-            val a = runCatching { InetAddress.getByName(pkt.target.host) }.getOrNull() ?: return@execute
+            val a = runCatching { resolve(pkt.target.host) }.getOrNull() ?: return@execute
             synchronized(dnsCache) { dnsCache[pkt.target.host] = a to (System.currentTimeMillis() + 60_000) }
             resolved.add(Triple(client, Socks5UdpPacket(UdpTarget(pkt.target.host, a, pkt.target.port), pkt.header, pkt.payloadOffset), data))
             selector.wakeup()

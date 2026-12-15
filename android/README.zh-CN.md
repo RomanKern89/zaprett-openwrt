@@ -20,6 +20,8 @@ VPN，流量直接出网，不经过任何第三方服务器。内部使用 [zap
   不会随意挑选。
 - **网站**：路由器目录中的 13 个现成服务（YouTube、Discord、Telegram、RuTracker 等）、自定义域名和排除项。
   绕过只作用于所选网站，其余流量照常。
+- **Telegram**：Telegram 应用通过 Telegram 自己的网页入口（WebSocket）连接，无需代理或第三方服务器。默认开启，不依赖策略。
+- **安全 DNS**：通过 HTTPS 查询网站地址，运营商无法篡改。
 - **应用**：「除所选外全部」（例如让银行应用绕开 zaprett）或「仅所选」。
 - **网站检测**：显示哪些网站通过绕过可以打开，以及运营商在不绕过时封锁了什么。
 - **QUIC**：默认阻止 UDP 443，浏览器和 YouTube 会改用 TCP，绕过在 TCP 上生效。其他 UDP（DNS、游戏、通话）正常通过。
@@ -37,8 +39,8 @@ VPN，流量直接出网，不经过任何第三方服务器。内部使用 [zap
 
 ## 安装
 
-1. 打开发布页 [**zaprett Android 版 0.1.0**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.1.0)，
-   下载 `zaprett-0.1.0.apk`。
+1. 打开发布页 [**zaprett Android 版 0.2.0**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.2.0)，
+   下载 `zaprett-0.2.0.apk`。
 2. 打开文件。Android 会要求允许来自该来源（浏览器或文件管理器）的安装——允许后返回。
 3. 点击「安装」。
 
@@ -48,7 +50,7 @@ VPN，流量直接出网，不经过任何第三方服务器。内部使用 [zap
 1c:2c:07:bf:61:92:1c:b9:68:ca:1a:fe:e4:d2:1e:10:fa:e5:ab:1a:ad:44:8c:83:27:5e:9b:6f:e3:ee:61:25
 ```
 
-可用 Android SDK 中的 `apksigner verify --print-certs zaprett-0.1.0.apk` 核对。
+可用 Android SDK 中的 `apksigner verify --print-certs zaprett-0.2.0.apk` 核对。
 
 ## 首次启动
 
@@ -84,10 +86,16 @@ zaprett 自身被排除在 VPN 之外；[hev-socks5-tunnel](https://github.com/h
 不做改动。UDP 经由内置中继（`tpws` 的 UDP ASSOCIATE 补丁）转发。未选择任何网站时，不对任何流量做绕过。
 引擎进程退出后会自动重启。
 
+运营商按服务器 IP 地址对 **Telegram** 限速，策略无效，因此 zaprett 把发往这些地址的连接改走
+`kws1…kws5.web.telegram.org`（Telegram 网页版使用的入口）。消息仍在 Telegram 应用与 Telegram 之间加密。**安全 DNS**
+通过 HTTPS 向 Google 和 Cloudflare 查询，并经引擎验证地址；若打不开网站，则改用其他地址，包括手机自带 DNS 给出的地址。
+
 ## 限制
 
 - **只有 TCP 绕过**：没有 root，Android 无法像 `nfqws` 那样拦截数据包，因此这里使用 `tpws` 策略。对大多数运营商，
   这足以让 YouTube 和 Discord 恢复；Discord 语音（UDP）不受绕过影响。
+- **Telegram 通话**使用 UDP，不经过该通道，zaprett 无法改善。
+- **按 IP 地址封锁的服务**（Instagram、Facebook）没有境外服务器无法打开，需要 VPN。
 - **同一时间只能有一个 VPN**：开启其他 VPN 会关闭 zaprett。
 - **电池优化**：部分系统（MIUI、EMUI、ColorOS）会杀掉后台服务。如果绕过自动关闭，请在电池设置中允许 zaprett
   不受限制地运行。
@@ -96,7 +104,9 @@ zaprett 自身被排除在 VPN 之外；[hev-socks5-tunnel](https://github.com/h
 ## 隐私
 
 zaprett 不收集、不发送任何数据。应用自身的网络请求只有：检查更新和下载 APK（`api.github.com`、`github.com`、
-GitHub Pages 镜像），以及网站检测和自动选择时访问所选服务的测试地址。Android 备份对 zaprett 数据关闭。
+GitHub Pages 镜像），网站检测和自动选择时访问所选服务的测试地址和 Telegram 服务器，
+以及安全 DNS：所打开网站的域名会通过 HTTPS 发送给 Google 或 Cloudflare（可在「设置」中关闭），查到的地址会先用一次
+短连接验证。Android 备份对 zaprett 数据关闭。
 
 权限说明、常见问题和从源码构建，见[英文版说明](README.en.md#privacy-and-permissions)。
 
@@ -104,5 +114,7 @@ GitHub Pages 镜像），以及网站检测和自动选择时访问所选服务�
 
 [zapret](https://github.com/bol-van/zapret)（bol-van，`tpws` v72.13，MIT）；
 [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel)（hev，2.21.0，MIT 及其组件许可）；
+[tg-ws-proxy](https://github.com/Flowseal/tg-ws-proxy)（Flowseal，MIT）与
+[tg-ws-proxy-rs](https://github.com/valnesfjord/tg-ws-proxy-rs)（valnesfjord，MIT）：Telegram 服务器表与 WebSocket 连接方式；
 想法和服务目录来自 Android 应用 [zaprett](https://github.com/CherretGit/zaprett-app)；AndroidX 与 Jetpack Compose（Apache 2.0）。
 应用代码与整个项目一样采用 MIT 许可。

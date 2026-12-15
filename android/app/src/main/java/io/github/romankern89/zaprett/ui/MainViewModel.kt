@@ -15,8 +15,10 @@ import io.github.romankern89.zaprett.data.DomainList
 import io.github.romankern89.zaprett.data.Service
 import io.github.romankern89.zaprett.data.Settings
 import io.github.romankern89.zaprett.engine.ListMode
+import io.github.romankern89.zaprett.engine.SecureDns
 import io.github.romankern89.zaprett.engine.Strategies
 import io.github.romankern89.zaprett.engine.Strategy
+import io.github.romankern89.zaprett.telegram.TelegramProbe
 import io.github.romankern89.zaprett.update.UpdateChecker
 import io.github.romankern89.zaprett.update.UpdateInfo
 import io.github.romankern89.zaprett.update.UpdateInstaller
@@ -27,6 +29,8 @@ import io.github.romankern89.zaprett.vpn.ZaprettVpnService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -129,12 +133,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val s = settings.value
                 val svc = checkServices(s)
                 val on = EngineState.flow.value is EngineStatus.Running
-                val r = if (on) {
-                    val (lists, excludes) = listsFor(s)
-                    Prober.probeStrategy(getApplication(), Strategies.byId(s.strategyId), svc, lists, excludes, s.listMode, z.log)
-                } else {
-                    Prober.probe(svc, null)
+                val r = SecureDns(s.secureDns).serve().use { dns ->
+                    coroutineScope {
+                        // Telegram's own servers: through the bridge when it works, otherwise as the provider lets them through.
+                        val telegram = async {
+                            TelegramProbe.run(viaBridge = on && s.telegramBridge, resolve = { dns.resolve(it).hostAddress }, enginePort = null)
+                        }
+                        val sites = if (on) {
+                            val (lists, excludes) = listsFor(s)
+                            Prober.probeStrategy(getApplication(), Strategies.byId(s.strategyId), svc, lists, excludes, s.listMode, z.log, dns)
+                        } else {
+                            Prober.probe(svc, null)
+                        }
+                        ProbeResult(sites.services + telegram.await())
+                    }
                 }
+                logFailures(r)
                 _check.value = CheckState.Done(r, on, System.currentTimeMillis())
             } catch (e: CancellationException) {
                 throw e
@@ -143,6 +157,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    private fun logFailures(r: ProbeResult) = r.services.flatMap { it.targets }.filter { !it.ok }
+        .forEach { z.log.add("check failed: ${it.url}: ${it.error}") }
 
     private fun checkServices(s: Settings): List<Service> {
         val chosen = services.filter { it.id in s.services && it.targets.isNotEmpty() }
@@ -172,12 +189,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _autoPick.value = _autoPick.value.copy(baseline = baseline, done = 1)
                 val (lists, excludes) = listsFor(s)
                 val scored = mutableListOf<AutoPick.Scored>()
-                for (st in strategies) {
-                    _autoPick.value = _autoPick.value.copy(current = st.id)
-                    val r = runCatching { Prober.probeStrategy(getApplication(), st, svc, lists, excludes, s.listMode, z.log) }
-                        .getOrElse { if (it is CancellationException) throw it else ProbeResult(emptyList()) }
-                    scored += AutoPick.Scored(st, r)
-                    _autoPick.value = _autoPick.value.copy(results = _autoPick.value.results + (st.id to r), done = _autoPick.value.done + 1)
+                SecureDns(s.secureDns).serve().use { dns ->
+                    for (st in strategies) {
+                        _autoPick.value = _autoPick.value.copy(current = st.id)
+                        val r = runCatching { Prober.probeStrategy(getApplication(), st, svc, lists, excludes, s.listMode, z.log, dns) }
+                            .getOrElse { if (it is CancellationException) throw it else ProbeResult(emptyList()) }
+                        scored += AutoPick.Scored(st, r)
+                        _autoPick.value = _autoPick.value.copy(results = _autoPick.value.results + (st.id to r), done = _autoPick.value.done + 1)
+                    }
                 }
                 val best = AutoPick.best(scored, baseline, s.strategyId)
                 _autoPick.value = _autoPick.value.copy(

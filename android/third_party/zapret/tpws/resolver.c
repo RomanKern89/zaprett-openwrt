@@ -58,6 +58,39 @@ int resolver_thread_count(void)
 	return resolver.bInit ? resolver.threads : 0;
 }
  
+// zaprett-android: app dns
+// Asks the app's resolver: "<name> <port>\n" -> "<numeric address>\n", or "-\n" when the name does not exist.
+// Returns false when the resolver did not answer; the caller then uses getaddrinfo as before.
+static bool app_dns_resolve(const char *dom, uint16_t port, char *ip, size_t ip_size)
+{
+	struct sockaddr_in sa;
+	struct timeval tv = { .tv_sec = 8 };
+	char req[sizeof(((struct resolve_item*)0)->dom)+8];
+	size_t got=0;
+	bool ok=false;
+	int fd = socket(AF_INET,SOCK_STREAM,0);
+	if (fd<0) return false;
+	setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&tv,sizeof(tv));
+	setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&tv,sizeof(tv));
+	memset(&sa,0,sizeof(sa));
+	sa.sin_family = AF_INET;
+	sa.sin_port = htons(params.socks_dns_port);
+	sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	int len = snprintf(req,sizeof(req),"%s %u\n",dom,port);
+	if (len>0 && len<(int)sizeof(req) && !connect(fd,(struct sockaddr*)&sa,sizeof(sa)) && send(fd,req,len,MSG_NOSIGNAL)==len)
+	{
+		while (got+1<ip_size)
+		{
+			ssize_t r = recv(fd,ip+got,ip_size-1-got,0);
+			if (r<=0) break;
+			got += r;
+			if (ip[got-1]=='\n') { ip[got-1]=0; ok=got>1; break; }
+		}
+	}
+	close(fd);
+	return ok;
+}
+
 static void *resolver_thread(void *arg)
 {
 	int r;
@@ -100,6 +133,13 @@ static void *resolver_thread(void *arg)
 				memset(&hints, 0, sizeof(struct addrinfo));
 				hints.ai_socktype = SOCK_STREAM;
 				// unfortunately getaddrinfo cannot be interrupted with a signal. we cannot cancel a query
+				char app_ip[64]; // zaprett-android: app dns
+				if (params.socks_dns_port && app_dns_resolve(ri->dom,ri->port,app_ip,sizeof(app_ip)))
+				{
+					hints.ai_flags = AI_NUMERICHOST;
+					ri->ga_res = *app_ip=='-' ? EAI_NONAME : getaddrinfo(app_ip,sport,&hints,&ai);
+				}
+				else
 				ri->ga_res = getaddrinfo(ri->dom,sport,&hints,&ai);
 				if (!ri->ga_res)
 				{

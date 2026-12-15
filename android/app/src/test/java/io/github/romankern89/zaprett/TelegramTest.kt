@@ -1,0 +1,344 @@
+package io.github.romankern89.zaprett
+
+import io.github.romankern89.zaprett.engine.DnsMessage
+import io.github.romankern89.zaprett.engine.ListMode
+import io.github.romankern89.zaprett.engine.SecureDns
+import io.github.romankern89.zaprett.engine.Strategies
+import io.github.romankern89.zaprett.engine.TpwsConfig
+import io.github.romankern89.zaprett.telegram.Framing
+import io.github.romankern89.zaprett.telegram.ObfuscatedHeader
+import io.github.romankern89.zaprett.telegram.PacketSplitter
+import io.github.romankern89.zaprett.telegram.TelegramBridge
+import io.github.romankern89.zaprett.telegram.TelegramDc
+import io.github.romankern89.zaprett.telegram.TelegramNet
+import io.github.romankern89.zaprett.telegram.TelegramProbe
+import io.github.romankern89.zaprett.telegram.WsConnector
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.IOException
+import java.net.InetAddress
+import java.net.Socket
+import java.nio.ByteBuffer
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.random.Random
+
+class MtTransportTest {
+    @Test
+    fun `header is recognised and names its data center`() {
+        for (f in Framing.entries) for (dc in listOf(TelegramDc(2), TelegramDc(4, true), TelegramDc(203))) {
+            val h = checkNotNull(ObfuscatedHeader.parse(ObfuscatedHeader.create(f, dc).header))
+            assertEquals(f, h.framing)
+            assertEquals(dc, h.namedDc)
+        }
+    }
+
+    @Test
+    fun `random bytes and TLS are not a header`() {
+        assertNull(ObfuscatedHeader.parse(ByteArray(64) { it.toByte() }))
+        assertNull(ObfuscatedHeader.parse(ByteArray(63)))
+        assertTrue(ObfuscatedHeader.looksForeign(byteArrayOf(0x16, 3, 1, 2)))
+        assertTrue(ObfuscatedHeader.looksForeign("GET / HTTP".toByteArray()))
+        assertFalse(ObfuscatedHeader.looksForeign(byteArrayOf(1, 2, 3, 4)))
+    }
+
+    @Test
+    fun `data center is replaced without touching the keys`() {
+        val s = ObfuscatedHeader.create(Framing.ABRIDGED, TelegramDc(1))
+        val patched = ObfuscatedHeader.withDc(s.header, TelegramDc(4, true))
+        val h = checkNotNull(ObfuscatedHeader.parse(patched))
+        assertEquals(TelegramDc(4, true), h.namedDc)
+        assertArrayEquals(s.header.copyOf(60), patched.copyOf(60))
+        // What the client encrypts with its original keys is still readable after the patch.
+        val text = "hello".toByteArray()
+        assertArrayEquals(text, h.upload.update(s.encrypt.update(text)))
+    }
+
+    private fun packet(f: Framing, size: Int): ByteArray {
+        val body = Random.nextBytes(size)
+        val head = when {
+            f != Framing.ABRIDGED -> byteArrayOf(size.toByte(), (size shr 8).toByte(), (size shr 16).toByte(), 0)
+            size / 4 < 0x7f -> byteArrayOf((size / 4).toByte())
+            else -> byteArrayOf(0x7f, (size / 4).toByte(), (size / 4 shr 8).toByte(), (size / 4 shr 16).toByte())
+        }
+        return head + body
+    }
+
+    @Test
+    fun `stream is cut into whole packets whatever the chunk sizes are`() {
+        for (f in Framing.entries) repeat(40) { round ->
+            val packets = listOf(4, 40, 500, 508, 512, 60_000, 600_000, 8).map { packet(f, it) }
+            val plain = packets.reduce { a, b -> a + b }
+            val enc = ByteArray(plain.size) { (plain[it].toInt() xor 0x5a).toByte() }
+            val got = mutableListOf<ByteArray>()
+            val sp = PacketSplitter(f)
+            val rnd = Random(round)
+            var i = 0
+            while (i < enc.size) {
+                val n = minOf(if (round % 2 == 0) rnd.nextInt(1, 9) * (if (i > 2000) 4001 else 1) else rnd.nextInt(1, 65537), enc.size - i)
+                sp.feed(enc.copyOfRange(i, i + n), plain.copyOfRange(i, i + n), n) { b, len -> got += b.copyOf(len) }
+                i += n
+            }
+            assertEquals("$f round $round", packets.map { it.size }, got.map { it.size })
+            assertArrayEquals(enc, got.reduce { a, b -> a + b })
+        }
+    }
+
+    @Test
+    fun `quick ack flag is not part of the length`() {
+        val p = byteArrayOf(0x82.toByte()) + ByteArray(8)
+        val got = mutableListOf<Int>()
+        PacketSplitter(Framing.ABRIDGED).feed(p + p, p + p, 18) { _, n -> got += n }
+        assertEquals(listOf(9, 9), got)
+    }
+
+    @Test
+    fun `nonsense length passes the bytes through without loss`() {
+        val p = byteArrayOf(0, 1, 2, 3, 4, 5)
+        val out = ByteArrayOutputStream()
+        PacketSplitter(Framing.ABRIDGED).apply { feed(p, p, 6) { b, n -> out.write(b, 0, n) } }.feed(p, p, 6) { b, n -> out.write(b, 0, n) }
+        assertArrayEquals(p + p, out.toByteArray())
+    }
+}
+
+class TelegramNetTest {
+    private fun dc(ip: String) = TelegramNet.dcFor(InetAddress.getByName(ip))
+
+    @Test
+    fun `addresses map to data centers`() {
+        assertEquals(TelegramDc(2), dc("149.154.167.51"))
+        assertEquals(TelegramDc(4, true), dc("149.154.166.77"))
+        assertEquals(TelegramDc(5), dc("2001:b28:f23f:f005::a"))
+        assertEquals(TelegramDc(2), dc("2001:67c:4e8:f002::b"))
+        assertNull(dc("149.154.167.40")) // test server
+        assertNull(dc("8.8.8.8"))
+    }
+
+    @Test
+    fun `random header numbers are not data centers`() {
+        assertEquals(TelegramDc(3, true), TelegramNet.dcFromHeader(-3))
+        listOf(0, 6, -6, 204, 12345, -32768).forEach { assertNull(TelegramNet.dcFromHeader(it)) }
+    }
+
+    @Test
+    fun `bridge header of tpws is parsed and local targets are refused`() {
+        fun head(vararg ip: Int) = "ZTG1".toByteArray() + byteArrayOf(4, 1, 0xBB.toByte()) + ByteArray(16) { (ip.getOrNull(it) ?: 0).toByte() }
+        fun read(b: ByteArray) = TelegramBridge.readTarget(DataInputStream(b.inputStream()))
+        assertEquals(443, read(head(149, 154, 167, 51))?.port)
+        assertEquals("149.154.167.51", read(head(149, 154, 167, 51))?.address?.hostAddress)
+        assertNull(read(head(127, 0, 0, 1)))
+        assertNull(read(head(192, 168, 1, 1)))
+        assertNull(read("XXXX".toByteArray() + head(149, 154, 167, 51).drop(4)))
+    }
+
+    @Test
+    fun `tpws gets the bridge, the resolver and the entrance domain`() {
+        val a = TpwsConfig(1080, null, Strategies.byId(Strategies.DEFAULT_ID), ListMode.SERVICES, emptyList(), emptyList(), telegramPort = 7001, dnsPort = 7002).toArgs()
+        assertTrue("--socks-tg-bridge=7001" in a && "--socks-dns=7002" in a)
+        // Never an empty host list: for tpws that would mean every site.
+        assertEquals(listOf("--hostlist-domains=web.telegram.org"), a.filter { it.startsWith("--hostlist") })
+    }
+}
+
+class WsConnectorTest {
+    private val pool = Executors.newCachedThreadPool()
+
+    @Test
+    fun `failed routes are followed by the next ones and the error is reported`() {
+        val tried = CopyOnWriteArrayList<String>()
+        val c = WsConnector(pool, { "1.2.3.4" }, { 9 }, open = { r, _, _ -> tried += r.toString(); throw IOException("no") }, staggerMs = 50)
+        assertThrows(IOException::class.java) { c.connect(TelegramDc(2)) }
+        assertEquals(
+            listOf("149.154.167.220", "149.154.167.99", "dns", "engine").map { "kws2.web.telegram.org ($it)" },
+            tried.toList(),
+        )
+    }
+
+    @Test
+    fun `dead route goes last, good route goes first`() {
+        val c = WsConnector(pool, { null }, { null }, open = { _, _, _ -> throw IOException() })
+        val dc = TelegramDc(2)
+        val first = c.routes(dc).first()
+        c.reportDead(dc, first)
+        assertEquals(first, c.routes(dc).last())
+        c.reportAlive(dc, first)
+        assertEquals(first, c.routes(dc).first())
+    }
+}
+
+class TelegramBridgeTest {
+    @Test
+    fun `turning off while a connection is being opened leaves no uncaught exception`() {
+        val uncaught = CopyOnWriteArrayList<Throwable>()
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> uncaught += e }
+        try {
+            val opening = java.util.concurrent.CountDownLatch(1)
+            val bridge = TelegramBridge({ null }, {}, { pool, port ->
+                WsConnector(pool, { null }, port, open = { _, _, _ -> opening.countDown(); Thread.sleep(60_000); throw IOException() })
+            }).start()
+            val target = "ZTG1".toByteArray() + byteArrayOf(4, 1, 0xBB.toByte(), 149.toByte(), 154.toByte(), 167.toByte(), 51) + ByteArray(12)
+            Socket("127.0.0.1", bridge.port).use { s ->
+                s.getOutputStream().write(target + ObfuscatedHeader.create(Framing.ABRIDGED, TelegramDc(2)).header)
+                assertTrue(opening.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                bridge.close()
+                Thread.sleep(500)
+            }
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
+        assertEquals(emptyList<Throwable>(), uncaught.toList())
+    }
+}
+
+class SecureDnsTest {
+    private fun reply(query: ByteArray, rcode: Int, vararg records: ByteArray): ByteArray {
+        val h = query.copyOf()
+        h[2] = 0x81.toByte()
+        h[3] = rcode.toByte()
+        h[7] = records.size.toByte()
+        return records.fold(h) { a, r -> a + r }
+    }
+
+    private fun a(vararg ip: Int) = byteArrayOf(0xc0.toByte(), 12, 0, 1, 0, 1, 0, 0, 1, 0, 0, 4) + ByteArray(4) { ip[it].toByte() }
+    private val cname = byteArrayOf(0xc0.toByte(), 12, 0, 5, 0, 1, 0, 0, 1, 0, 0, 2, 0xc0.toByte(), 12)
+    private val phone: InetAddress = InetAddress.getByName("10.0.0.1")
+
+    @Test
+    fun `address is found after a cname and cached`() {
+        val calls = AtomicInteger()
+        SecureDns(true, ask = { _, q -> calls.incrementAndGet(); reply(q, 0, cname, a(1, 2, 3, 4)) }, system = { phone }).use {
+            assertEquals("1.2.3.4", it.resolve("Example.com.").hostAddress)
+            assertEquals("1.2.3.4", it.resolve("example.com").hostAddress)
+        }
+        assertEquals(1, calls.get())
+    }
+
+    @Test
+    fun `second server answers when the first fails`() {
+        SecureDns(true, ask = { s, q -> if (s == "a") throw IOException("blocked") else reply(q, 0, a(5, 6, 7, 8)) }, system = { phone }, servers = listOf("a", "b")).use {
+            assertEquals("5.6.7.8", it.resolve("example.com").hostAddress)
+        }
+    }
+
+    @Test
+    fun `phone dns is used when nobody answers, the name is unknown or secure dns is off`() {
+        val calls = AtomicInteger()
+        SecureDns(true, ask = { _, _ -> calls.incrementAndGet(); throw IOException("blocked") }, system = { phone }, servers = listOf("a")).use {
+            assertEquals(phone, it.resolve("example.com"))
+            assertEquals(phone, it.resolve("example.org"))
+        }
+        assertEquals("a dead server must not slow down every name", 1, calls.get())
+        SecureDns(true, ask = { _, q -> reply(q, 3) }, system = { phone }).use { assertEquals(phone, it.resolve("wiki.company.com")) }
+        SecureDns(false, ask = { _, _ -> error("must not be asked") }, system = { phone }).use { assertEquals(phone, it.resolve("example.com")) }
+    }
+
+    @Test
+    fun `an address that does not work is replaced`() {
+        fun dns(alive: Set<String>, calls: AtomicInteger = AtomicInteger()) = SecureDns(
+            true,
+            ask = { s, q -> calls.incrementAndGet(); reply(q, 0, if (s == "a") a(1, 1, 1, 1) else a(2, 2, 2, 2)) },
+            system = { phone },
+            servers = listOf("a", "b"),
+            works = { _, ip, _ -> ip.hostAddress.orEmpty() in alive },
+        )
+        dns(setOf("1.1.1.1", "2.2.2.2")).use { assertEquals("1.1.1.1", it.resolve("example.com", 443).hostAddress) }
+        dns(setOf("2.2.2.2")).use { assertEquals("2.2.2.2", it.resolve("example.com", 443).hostAddress) }
+        // Without TLS there is no certificate to prove an address, so the phone's DNS is asked last.
+        dns(setOf("2.2.2.2", "10.0.0.1")).use { assertEquals("2.2.2.2", it.resolve("example.com", 80).hostAddress) }
+        dns(setOf("10.0.0.1")).use { assertEquals("10.0.0.1", it.resolve("example.com", 443).hostAddress) }
+        // Nothing answers: the first address is still given, the engine reports the failure itself.
+        dns(emptySet()).use { assertEquals("1.1.1.1", it.resolve("example.com", 443).hostAddress) }
+        dns(emptySet()).use { assertEquals("1.1.1.1", it.resolve("example.com").hostAddress) }
+    }
+
+    @Test
+    fun `simultaneous requests for a name share one lookup`() {
+        val calls = AtomicInteger()
+        SecureDns(true, ask = { _, q -> calls.incrementAndGet(); Thread.sleep(200); reply(q, 0, a(1, 1, 1, 1)) }, system = { phone }, works = { _, _, _ -> true }).use { d ->
+            val t = (1..8).map { Thread { assertEquals("1.1.1.1", d.resolve("example.com", 443).hostAddress) }.apply { start() } }
+            t.forEach { it.join() }
+        }
+        assertEquals(1, calls.get())
+    }
+
+    @Test
+    fun `local names never leave the phone`() {
+        listOf("printer", "nas.local", "router.lan", "192.168.1.1", "a b.com", "").forEach { assertFalse(it, SecureDns.isPublicName(it)) }
+        listOf("youtube.com", "xn--p1ai.example.net", "_dns.example.com").forEach { assertTrue(it, SecureDns.isPublicName(it)) }
+    }
+
+    @Test
+    fun `tpws protocol answers with an address or a dash`() {
+        SecureDns(true, ask = { _, q -> reply(q, 0, a(9, 8, 7, 6)) }, system = { throw IOException() }, works = { _, _, _ -> true }).serve().use { d ->
+            fun ask(n: String) = Socket("127.0.0.1", d.port).use { s ->
+                s.getOutputStream().write("$n\n".toByteArray())
+                s.getInputStream().bufferedReader().readText()
+            }
+            assertEquals("9.8.7.6\n", ask("example.com 443"))
+            assertEquals("9.8.7.6\n", ask("example.org"))
+            assertEquals("-\n", ask("nas.local"))
+        }
+    }
+
+    @Test
+    fun `broken messages are errors, not crashes`() {
+        val q = DnsMessage.query("example.com", DnsMessage.A)
+        assertThrows(IOException::class.java) { DnsMessage.parse(ByteArray(3), DnsMessage.A) }
+        assertThrows(IOException::class.java) { DnsMessage.parse(reply(q, 2), DnsMessage.A) }
+        assertThrows(IOException::class.java) { DnsMessage.parse(reply(q, 0, a(1, 2, 3, 4)).let { it.copyOf(it.size - 2) }, DnsMessage.A) }
+    }
+}
+
+/** Talks to the real Telegram and DoH servers; runs only with ZAPRETT_LIVE=1. */
+class LiveTest {
+    @Test
+    fun `an address with a wrong certificate never wins`() {
+        assumeTrue(System.getenv("ZAPRETT_LIVE") == "1")
+        // Both DoH answers point to another site's working server, as a replaced answer would; the phone's DNS is right.
+        val other = InetAddress.getAllByName("www.google.com").first { it.address.size == 4 }
+        val stub = { _: String, q: ByteArray ->
+            q.copyOf().also { it[2] = 0x81.toByte(); it[7] = 1 } + byteArrayOf(0xc0.toByte(), 12, 0, 1, 0, 1, 0, 0, 1, 0, 0, 4) + other.address
+        }
+        val real = InetAddress.getByName("github.com")
+        SecureDns(true, ask = stub, system = { real }).use { assertEquals(real, it.resolve("github.com", 443)) }
+        SecureDns(true, ask = stub, system = { real }).use { assertEquals(other, it.resolve("www.google.com", 443)) }
+    }
+
+    @Test
+    fun `every data center answers through its entrance`() {
+        assumeTrue(System.getenv("ZAPRETT_LIVE") == "1")
+        val r = runBlocking { TelegramProbe.run(true, { InetAddress.getByName(it).hostAddress }, null) }
+        r.targets.forEach { println("$it") }
+        assertEquals(5, r.ok)
+    }
+
+    @Test
+    fun `secure dns servers answer one by one`() {
+        assumeTrue(System.getenv("ZAPRETT_LIVE") == "1")
+        val ok = SecureDns.SERVERS.count { s ->
+            SecureDns(true, log = { println("$s: $it") }, system = { throw IOException("system dns") }, servers = listOf(s)).use { d ->
+                runCatching { d.resolve("www.youtube.com") }.onSuccess { println("$s $it") }.isSuccess
+            }
+        }
+        assertTrue("$ok servers of ${SecureDns.SERVERS.size}", ok >= 3)
+    }
+
+    @Test
+    fun `answer with a foreign nonce is refused`() {
+        val nonce = ByteArray(16) { 1 }
+        val msg = ByteBuffer.allocate(60).order(java.nio.ByteOrder.LITTLE_ENDIAN).put(15).putLong(0).putLong(1).putInt(40).putInt(0x05162463)
+        assertTrue(TelegramProbe.AnswerCheck(nonce).add(msg.duplicate().put(nonce).array().copyOf()))
+        assertThrows(IOException::class.java) { TelegramProbe.AnswerCheck(ByteArray(16)).add(msg.array()) }
+    }
+}

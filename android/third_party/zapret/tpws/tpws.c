@@ -193,6 +193,8 @@ static void exithelp(void)
 		" --socks\t\t\t\t; implement socks4/5 proxy instead of transparent proxy\n"
 		" --no-resolve\t\t\t\t; disable socks5 remote dns ability\n"
 		" --socks-udp-relay=<port>\t\t; answer socks5 UDP ASSOCIATE with 127.0.0.1:<port> (zaprett-android: socks udp relay)\n"
+		" --socks-tg-bridge=<port>\t\t; send connections to Telegram addresses to 127.0.0.1:<port> (zaprett-android: telegram bridge)\n"
+		" --socks-dns=<port>\t\t\t; resolve socks5 host names through 127.0.0.1:<port> (zaprett-android: app dns)\n"
 		" --resolver-threads=<int>\t\t; number of resolver worker threads\n"
 		" --local-rcvbuf=<bytes>\n"
 		" --local-sndbuf=<bytes>\n"
@@ -697,6 +699,8 @@ enum opt_indices {
 	IDX_SOCKS,
 	IDX_NO_RESOLVE,
 	IDX_SOCKS_UDP_RELAY, // zaprett-android: socks udp relay
+	IDX_SOCKS_TG_BRIDGE, // zaprett-android: telegram bridge
+	IDX_SOCKS_DNS, // zaprett-android: app dns
 	IDX_RESOLVER_THREADS,
 	IDX_SKIP_NODELAY,
 	IDX_TAMPER_START,
@@ -791,6 +795,8 @@ static const struct option long_options[] = {
 	[IDX_SOCKS] = {"socks", no_argument, 0, 0},
 	[IDX_NO_RESOLVE] = {"no-resolve", no_argument, 0, 0},
 	[IDX_SOCKS_UDP_RELAY] = {"socks-udp-relay", required_argument, 0, 0}, // zaprett-android: socks udp relay
+	[IDX_SOCKS_TG_BRIDGE] = {"socks-tg-bridge", required_argument, 0, 0}, // zaprett-android: telegram bridge
+	[IDX_SOCKS_DNS] = {"socks-dns", required_argument, 0, 0}, // zaprett-android: app dns
 	[IDX_RESOLVER_THREADS] = {"resolver-threads", required_argument, 0, 0},
 	[IDX_SKIP_NODELAY] = {"skip-nodelay", no_argument, 0, 0},
 	[IDX_TAMPER_START] = {"tamper-start", required_argument, 0, 0},
@@ -1394,6 +1400,19 @@ void parse_params(int argc, char *argv[])
 			break;
 		case IDX_SOCKS:
 			params.proxy_type = CONN_TYPE_SOCKS;
+			break;
+		case IDX_SOCKS_TG_BRIDGE: // zaprett-android: telegram bridge
+		case IDX_SOCKS_DNS: // zaprett-android: app dns
+			{
+				int p = atoi(optarg);
+				if (p<1 || p>65535)
+				{
+					DLOG_ERR("bad value for socks-tg-bridge or socks-dns\n");
+					exit_clean(1);
+				}
+				if (option_index==IDX_SOCKS_TG_BRIDGE) params.socks_tg_port = (uint16_t)p;
+				else params.socks_dns_port = (uint16_t)p;
+			}
 			break;
 		case IDX_NO_RESOLVE:
 			params.no_resolve = true;

@@ -19,6 +19,8 @@ data class Settings(
     val userDomains: String = "",
     val userExcludes: String = "",
     val blockQuic: Boolean = true,
+    val telegramBridge: Boolean = true,
+    val secureDns: Boolean = true,
     val appsMode: AppsMode = AppsMode.ALL_EXCEPT,
     val apps: Set<String> = emptySet(),
     val startOnBoot: Boolean = false,
@@ -51,6 +53,8 @@ class AppSettings(context: Context) {
             userDomains = prefs.getString("user_domains", "") ?: "",
             userExcludes = prefs.getString("user_excludes", "") ?: "",
             blockQuic = prefs.getBoolean("block_quic", d.blockQuic),
+            telegramBridge = prefs.getBoolean("telegram_bridge", d.telegramBridge),
+            secureDns = prefs.getBoolean("secure_dns", d.secureDns),
             appsMode = runCatching { AppsMode.valueOf(prefs.getString("apps_mode", d.appsMode.name) ?: "") }.getOrDefault(d.appsMode),
             apps = prefs.getStringSet("apps", emptySet())?.toSet() ?: emptySet(),
             startOnBoot = prefs.getBoolean("start_on_boot", false),
@@ -70,6 +74,8 @@ class AppSettings(context: Context) {
             putString("user_domains", s.userDomains)
             putString("user_excludes", s.userExcludes)
             putBoolean("block_quic", s.blockQuic)
+            putBoolean("telegram_bridge", s.telegramBridge)
+            putBoolean("secure_dns", s.secureDns)
             putString("apps_mode", s.appsMode.name)
             putStringSet("apps", s.apps)
             putBoolean("start_on_boot", s.startOnBoot)

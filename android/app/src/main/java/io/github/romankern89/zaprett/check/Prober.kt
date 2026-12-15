@@ -5,6 +5,7 @@ import io.github.romankern89.zaprett.data.Service
 import io.github.romankern89.zaprett.data.TestTarget
 import io.github.romankern89.zaprett.engine.EngineLog
 import io.github.romankern89.zaprett.engine.ListMode
+import io.github.romankern89.zaprett.engine.SecureDns
 import io.github.romankern89.zaprett.engine.Strategy
 import io.github.romankern89.zaprett.engine.TpwsConfig
 import io.github.romankern89.zaprett.engine.TpwsProcess
@@ -98,11 +99,13 @@ object Prober {
         excludes: List<String>,
         mode: ListMode,
         log: EngineLog,
+        dns: SecureDns? = null,
     ): ProbeResult = withContext(Dispatchers.IO) {
-        val cfg = TpwsConfig(TpwsProcess.freePort(), null, strategy, mode, hostlists, excludes)
+        val cfg = TpwsConfig(TpwsProcess.freePort(), null, strategy, mode, hostlists, excludes, dnsPort = dns?.port)
         val p = TpwsProcess.start(context, cfg, log)
         try {
             ensureActive()
+            dns?.useEngine(cfg.socksPort)
             probe(services, cfg.socksPort)
         } finally {
             p.close()

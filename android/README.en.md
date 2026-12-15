@@ -38,6 +38,9 @@ in the router version.
   the best one. If nothing is blocked it says so instead of picking a strategy at random.
 - **Sites.** 13 ready-made services from the router catalog (YouTube, Discord, Telegram, RuTracker and more), your own
   domains and exclusions. The bypass applies only to the selected sites; all other traffic goes as usual.
+- **Telegram.** The Telegram app works through Telegram's own web entrances (WebSocket), without a proxy or
+  third-party servers. On by default; no strategy is needed.
+- **Secure DNS.** Site addresses are looked up over HTTPS, so the provider cannot replace them.
 - **Apps.** "All except" mode (for example, a banking app around zaprett) or "Only selected".
 - **Site check.** Shows what opens through the bypass and what your provider blocks without it.
 - **QUIC.** UDP 443 is blocked by default, so browsers and YouTube switch to TCP, where the bypass works. Other UDP
@@ -56,8 +59,8 @@ in the router version.
 
 ## Install
 
-1. Open the [**zaprett for Android 0.1.0**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.1.0)
-   release and download `zaprett-0.1.0.apk`.
+1. Open the [**zaprett for Android 0.2.0**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.2.0)
+   release and download `zaprett-0.2.0.apk`.
 2. Open the file. Android asks to allow installs from this source (your browser or file manager) — allow it and go back.
 3. Tap "Install".
 
@@ -68,7 +71,7 @@ one certificate; its SHA-256 fingerprint is:
 1c:2c:07:bf:61:92:1c:b9:68:ca:1a:fe:e4:d2:1e:10:fa:e5:ab:1a:ad:44:8c:83:27:5e:9b:6f:e3:ee:61:25
 ```
 
-Check it with `apksigner verify --print-certs zaprett-0.1.0.apk` from the Android SDK.
+Check it with `apksigner verify --print-certs zaprett-0.2.0.apk` from the Android SDK.
 
 ## First start
 
@@ -90,7 +93,7 @@ strategy stays if it is no worse.
 
 **Sites.** Services from the catalog, your own domains (one per line, subdomains are included) and exclusions.
 
-**Settings.** Apps, Block QUIC, Start with the phone, Always-on VPN, Update, Log, About.
+**Settings.** Apps, Block QUIC, Telegram through WebSocket, Secure DNS, Start with the phone, Always-on VPN, Update, Log, About.
 
 <p>
 <img src="docs/img/sites-dark-ru.png" width="240" alt="Sites">
@@ -137,6 +140,11 @@ apps ─► VPN (tun, on the phone itself) ─► hev-socks5-tunnel ─► tpws 
   `tpws` over SOCKS5.
 - `tpws` changes the start of TLS and HTTP connections to the selected sites so the provider's DPI does not recognise
   them. Connections to all other sites pass unchanged.
+- **Telegram** is throttled by the IP addresses of its servers, so strategies do not help it. zaprett carries connections
+  to those addresses through `kws1…kws5.web.telegram.org`, the entrances used by the web version of Telegram. Messages
+  stay encrypted between the Telegram app and Telegram. If no entrance answers, the connection goes directly.
+- **Secure DNS** asks Google and Cloudflare over HTTPS. The address is tried through the engine with the strategy; if it
+  does not open the site, another one is used, including the one from the phone's own DNS.
 - UDP goes through a built-in relay (a `tpws` patch for UDP ASSOCIATE). QUIC can be blocked.
 - If no sites are selected, the bypass applies to nothing — the app does not alter traffic "just in case".
 - The engine restarts by itself if its process dies.
@@ -146,6 +154,8 @@ apps ─► VPN (tun, on the phone itself) ─► hev-socks5-tunnel ─► tpws 
 - **TCP bypass only.** Without root, Android cannot intercept packets the way `nfqws` does, so the strategies here are
   `tpws` strategies. With most providers that is enough for YouTube and Discord; Discord voice (UDP) is not affected
   by the bypass.
+- **Telegram calls** use UDP and do not go through the bridge: if the provider cuts them, zaprett does not help.
+- **Services blocked by IP address** (Instagram, Facebook) cannot be opened without a server abroad — use a VPN.
 - **One VPN at a time.** Android keeps only one VPN app on. Turning on another VPN turns zaprett off.
 - **Battery.** Some vendor skins (MIUI, EMUI, ColorOS) kill background services. If the bypass turns itself off, let
   zaprett run without restrictions in the battery settings.
@@ -156,7 +166,11 @@ apps ─► VPN (tun, on the phone itself) ─► hev-socks5-tunnel ─► tpws 
 zaprett collects and sends no data. The app's own network requests are:
 
 - update checks and APK download — `api.github.com`, `github.com` and the GitHub Pages mirror;
-- site check and auto-pick — the test addresses of the selected services (listed in the service catalog).
+- site check and auto-pick — the test addresses of the selected services (listed in the service catalog) and Telegram's
+  servers;
+- Secure DNS — the names of the sites you open go to Google (`8.8.8.8`) or Cloudflare (`1.1.1.1`) over HTTPS; turn it off
+  in Settings if you do not want that;
+- checking a found address — one short connection to the site you are opening.
 
 | Permission | Why |
 |---|---|
@@ -177,6 +191,13 @@ Open Settings → Always-on VPN.
 **YouTube still does not work.** Run auto-pick. If it says no blocking was found but videos do not load, the problem is
 not DPI — check DNS. If no strategy helps, attach the log (Settings → Log → Share) to a report in
 [Issues](https://github.com/RomanKern89/zaprett-openwrt/issues).
+
+**Telegram says "Connecting…".** Make sure "Telegram through WebSocket" is on in Settings and the proxy is off in
+Telegram itself (Data and Storage → Proxy Settings). The Check button on the home screen shows whether Telegram's servers
+answer: "Telegram app: 5/5".
+
+**A service I did not select does not open.** The bypass covers only the selected services, YouTube and Discord by
+default. Select the one you need on the Sites tab or add its domain.
 
 **A site or app stopped working.** Add it to the exclusions on the Sites tab, or to "All except" on the Apps screen.
 
@@ -206,6 +227,9 @@ Signed build: `ZAPRETT_SIGNING_PROPERTIES=<file> ./gradlew assembleRelease`, whe
 - [zapret](https://github.com/bol-van/zapret) (bol-van), `tpws` v72.13 — MIT;
 - [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) (hev) 2.21.0 with lwIP, hev-task-system and yaml —
   MIT and the component licenses in `third_party/hev-socks5-tunnel`;
+- [tg-ws-proxy](https://github.com/Flowseal/tg-ws-proxy) (Flowseal) and
+  [tg-ws-proxy-rs](https://github.com/valnesfjord/tg-ws-proxy-rs) (valnesfjord) — the table of Telegram servers and the
+  way to connect over WebSocket, MIT;
 - the idea and the service catalog — the Android app [zaprett](https://github.com/CherretGit/zaprett-app);
 - AndroidX and Jetpack Compose — Apache 2.0.
 

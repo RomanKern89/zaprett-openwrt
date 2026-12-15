@@ -99,6 +99,12 @@
     <string name="update_auto">Check automatically</string>
     <string name="update_auto_hint">Once a day, from GitHub. Nothing is installed without you.</string>
 
+    <string name="check_telegram_app">Telegram app</string>
+    <string name="telegram_sites_note">Covers Telegram sites and t.me links. The Telegram app works separately from this switch: see Settings → Telegram through WebSocket. Calls are not covered.</string>
+    <string name="telegram_title">Telegram through WebSocket</string>
+    <string name="telegram_hint">Telegram is throttled by server address, so strategies do not help it. zaprett connects the app through Telegram\'s own web entrances instead.</string>
+    <string name="dns_title">Secure DNS</string>
+    <string name="dns_hint">Asks Google or Cloudflare for site addresses over HTTPS, so the provider cannot replace them. If they do not answer, the phone\'s DNS is used.</string>
     <string name="quic_title">Block QUIC (UDP 443)</string>
     <string name="quic_hint">Browsers and YouTube then use TCP, where the bypass works. Turn off only if something breaks.</string>
     <string name="apps_title">Apps</string>
@@ -126,7 +132,7 @@
     <string name="about_text">Bypass of DPI blocking on your phone, without root. Engine: tpws from zapret.</string>
     <string name="about_github">GitHub</string>
     <string name="about_report">Report a problem</string>
-    <string name="about_privacy">Traffic stays on your phone: zaprett is a local VPN, there are no servers, accounts or analytics.</string>
+    <string name="about_privacy">Traffic stays on your phone: zaprett is a local VPN without its own servers, accounts or analytics. With Secure DNS on, site names are looked up at Google or Cloudflare.</string>
     <string name="about_licenses">zapret (tpws) — MIT, © bol-van. hev-socks5-tunnel — MIT, © hev. zaprett — MIT.</string>
 
     <string name="onb1_title">Blocked sites open again</string>
