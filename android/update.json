@@ -1,8 +1,8 @@
 {
-  "version": "0.1.0",
-  "apk_url": "https://github.com/RomanKern89/zaprett-openwrt/releases/download/android-v0.1.0/zaprett-0.1.0.apk",
-  "sha256": "50570702f0abc039627a0d94cc7ce42fdbeef17ef890e51c86cb5684dc68f533",
-  "size": 2601043,
-  "notes": "Первый выпуск: локальный VPN + tpws, стратегии с автоподбором, виджет, плитка, обновление внутри приложения.",
-  "notes_url": "https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.1.0"
+  "version": "0.2.0",
+  "apk_url": "https://github.com/RomanKern89/zaprett-openwrt/releases/download/android-v0.2.0/zaprett-0.2.0.apk",
+  "sha256": "ed022dd4668004e8d711905ad305a96c2a2ebbd0a3124be5f2dbf281da8054b7",
+  "size": 2638438,
+  "notes": "Приложение Telegram работает без прокси, через веб-входы самого Telegram. Защищённый DNS: провайдер не может подменить адреса сайтов.",
+  "notes_url": "https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.2.0"
 }
