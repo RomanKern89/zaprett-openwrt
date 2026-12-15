@@ -20,9 +20,9 @@ zaprett поднимает локальный VPN — на самом телеф
 
 | | Роутер с OpenWrt | Компьютер с Windows | Телефон с Android |
 |---|---|---|---|
-| **Версия** | 1.1.0-r1 | 0.1.5 | 0.1.0 |
+| **Версия** | 1.1.0-r1 | 0.1.5 | 0.2.1 |
 | **Для чего** | все устройства в доме: телефоны, телевизоры, приставки, консоли | один ПК с Windows 10/11 | телефон или планшет с Android 8.0+, без root |
-| **Установка** | бандл `.tar.gz` и `sh install.sh` | `zaprett-0.1.5-x64-setup.exe` (или MSI для администраторов) | `zaprett-0.2.0.apk` |
+| **Установка** | бандл `.tar.gz` и `sh install.sh` | `zaprett-0.1.5-x64-setup.exe` (или MSI для администраторов) | `zaprett-0.2.1.apk` |
 | **Интерфейс** | LuCI → Службы → zaprett | приложение и значок в трее | приложение, виджет и плитка |
 | **Руководство** | [docs/GUIDE.md](docs/GUIDE.md) · [установка](docs/INSTALL.md) | [windows/README.md](windows/README.md) | [android/README.md](android/README.md) |
 
@@ -226,7 +226,7 @@ Windows 10 (2004 и новее, включая LTSC 2021) и Windows 11 x64:
 
 ## zaprett для Android
 
-Обход нужен на телефоне — дома, в мобильной сети, в поездке? **zaprett для Android 0.2.0** работает без root:
+Обход нужен на телефоне — дома, в мобильной сети, в поездке? **zaprett для Android 0.2.1** работает без root:
 
 - локальный VPN на самом телефоне: трафик идёт напрямую, без чужих серверов, а обход применяется только к выбранным
   сайтам;
@@ -248,8 +248,8 @@ Android 8.0 и новее; один APK около 2,6 МБ для всех пр
 
 ### Установка на Android
 
-1. Откройте выпуск [**zaprett для Android 0.2.0**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.2.0)
-   и скачайте `zaprett-0.2.0.apk`.
+1. Откройте выпуск [**zaprett для Android 0.2.1**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.2.1)
+   и скачайте `zaprett-0.2.1.apk`.
 2. Откройте файл и разрешите установку из этого источника, когда Android спросит.
 3. Запустите zaprett, нажмите большую кнопку и подтвердите запрос на подключение VPN.
 

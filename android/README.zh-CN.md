@@ -39,8 +39,8 @@ VPN，流量直接出网，不经过任何第三方服务器。内部使用 [zap
 
 ## 安装
 
-1. 打开发布页 [**zaprett Android 版 0.2.0**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.2.0)，
-   下载 `zaprett-0.2.0.apk`。
+1. 打开发布页 [**zaprett Android 版 0.2.1**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.2.1)，
+   下载 `zaprett-0.2.1.apk`。
 2. 打开文件。Android 会要求允许来自该来源（浏览器或文件管理器）的安装——允许后返回。
 3. 点击「安装」。
 
@@ -50,7 +50,7 @@ VPN，流量直接出网，不经过任何第三方服务器。内部使用 [zap
 1c:2c:07:bf:61:92:1c:b9:68:ca:1a:fe:e4:d2:1e:10:fa:e5:ab:1a:ad:44:8c:83:27:5e:9b:6f:e3:ee:61:25
 ```
 
-可用 Android SDK 中的 `apksigner verify --print-certs zaprett-0.2.0.apk` 核对。
+可用 Android SDK 中的 `apksigner verify --print-certs zaprett-0.2.1.apk` 核对。
 
 ## 首次启动
 
@@ -94,12 +94,27 @@ zaprett 自身被排除在 VPN 之外；[hev-socks5-tunnel](https://github.com/h
 
 - **只有 TCP 绕过**：没有 root，Android 无法像 `nfqws` 那样拦截数据包，因此这里使用 `tpws` 策略。对大多数运营商，
   这足以让 YouTube 和 Discord 恢复；Discord 语音（UDP）不受绕过影响。
+- **Telegram 图片和视频**有一部分来自独立服务器（DC203，`91.105.192.100`），它没有网页入口。zaprett 通过 80 端口的
+  WebSocket 或直接连接它，并用密钥确认应答的确实是该服务器。如果运营商完全屏蔽该地址，请使用下面的 Cloudflare Worker。
 - **Telegram 通话**使用 UDP，不经过该通道，zaprett 无法改善。
 - **按 IP 地址封锁的服务**（Instagram、Facebook）没有境外服务器无法打开，需要 VPN。
 - **同一时间只能有一个 VPN**：开启其他 VPN 会关闭 zaprett。
 - **电池优化**：部分系统（MIUI、EMUI、ColorOS）会杀掉后台服务。如果绕过自动关闭，请在电池设置中允许 zaprett
   不受限制地运行。
 - **Android 16** 尚未测试。
+
+<a id="telegram-worker"></a>
+## Telegram 消息正常，但图片和视频无法加载
+
+在主屏幕点击「检测」。如果提示运营商屏蔽了提供图片和视频的服务器，请创建自己的 Cloudflare Worker（免费，无需银行卡）：
+
+1. 在 [dash.cloudflare.com](https://dash.cloudflare.com/sign-up) 注册并验证邮箱。
+2. 打开「Workers & Pages」，用「Hello World」示例创建 Worker，例如命名为 `telegram`，点击「Deploy」。
+3. 点击「Edit code」，删除示例，粘贴 [`telegram-worker.js`](worker/telegram-worker.js) 的全部内容，再次点击「Deploy」。
+4. 在浏览器中打开 Worker 地址（如 `telegram.name.workers.dev`），应显示 `zaprett worker is running`。
+5. 在 zaprett 中打开「设置」→「自建图片和视频服务器」，粘贴地址并保存。
+
+Worker 只连接 Telegram 的地址，只能看到加密数据。请勿分享该地址：免费套餐有每日请求次数限制。
 
 ## 隐私
 

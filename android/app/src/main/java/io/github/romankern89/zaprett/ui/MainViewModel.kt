@@ -118,6 +118,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveUserExcludes(text: String) = change { it.copy(userExcludes = DomainList.parse(text).joinToString("\n")) }
 
+    /** Takes a host name or a pasted link; returns false when there is no host name in the text. */
+    fun saveTelegramWorker(text: String): Boolean {
+        val host = DomainList.parse(text).firstOrNull()
+        if (host == null && text.isNotBlank()) return false
+        change { it.copy(telegramWorker = host.orEmpty()) }
+        return true
+    }
+
     fun stop() = ZaprettVpnService.stop(getApplication())
 
     fun start() = ZaprettVpnService.start(getApplication())
@@ -137,7 +145,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     coroutineScope {
                         // Telegram's own servers: through the bridge when it works, otherwise as the provider lets them through.
                         val telegram = async {
-                            TelegramProbe.run(viaBridge = on && s.telegramBridge, resolve = { dns.resolve(it).hostAddress }, enginePort = null)
+                            TelegramProbe.run(viaBridge = on && s.telegramBridge, resolve = { dns.resolve(it).hostAddress }, enginePort = EngineState.socksPort, worker = s.telegramWorker.ifEmpty { null })
                         }
                         val sites = if (on) {
                             val (lists, excludes) = listsFor(s)

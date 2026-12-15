@@ -101,6 +101,15 @@
     <string name="telegram_sites_note">Включает обход для сайтов Telegram и ссылок t.me. Приложение Telegram работает отдельно от этого переключателя: «Настройки» → «Telegram через WebSocket». Звонки не затрагиваются.</string>
     <string name="telegram_title">Telegram через WebSocket</string>
     <string name="telegram_hint">Telegram замедляют по адресам серверов, и стратегии ему не помогают. zaprett соединяет приложение через веб-входы самого Telegram.</string>
+    <string name="check_telegram_media">Сообщения работают, но сервер с фото и видео провайдер блокирует. «Настройки» → «Свой сервер для фото и видео».</string>
+    <string name="worker_title">Свой сервер для фото и видео</string>
+    <string name="worker_hint">Не задан. Нужен, только если сообщения Telegram приходят, а фото и видео не грузятся.</string>
+    <string name="worker_text">Часть фото и видео приходит с отдельного сервера Telegram. Если провайдер закрыл его адрес, поможет ваш собственный бесплатный Cloudflare Worker. Он видит только зашифрованные данные.</string>
+    <string name="worker_guide">Как его создать</string>
+    <string name="worker_guide_url">https://github.com/RomanKern89/zaprett-openwrt/blob/main/android/README.md#telegram-worker</string>
+    <string name="worker_field">Адрес Worker</string>
+    <string name="worker_example">Например: telegram.name.workers.dev. Пусто — выключено.</string>
+    <string name="worker_invalid">Это не похоже на адрес</string>
     <string name="dns_title">Защищённый DNS</string>
     <string name="dns_hint">Узнаёт адреса сайтов у Google или Cloudflare по HTTPS — провайдер не может их подменить. Если они не отвечают, работает обычный DNS телефона.</string>
     <string name="quic_title">Блокировать QUIC (UDP 443)</string>

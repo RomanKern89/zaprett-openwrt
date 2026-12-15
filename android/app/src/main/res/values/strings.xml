@@ -103,6 +103,15 @@
     <string name="telegram_sites_note">Covers Telegram sites and t.me links. The Telegram app works separately from this switch: see Settings → Telegram through WebSocket. Calls are not covered.</string>
     <string name="telegram_title">Telegram through WebSocket</string>
     <string name="telegram_hint">Telegram is throttled by server address, so strategies do not help it. zaprett connects the app through Telegram\'s own web entrances instead.</string>
+    <string name="check_telegram_media">Messages work, but the provider blocks the server that gives out photos and videos. Settings → Own server for photos and videos.</string>
+    <string name="worker_title">Own server for photos and videos</string>
+    <string name="worker_hint">Not set. Needed only if Telegram messages work but photos and videos do not load.</string>
+    <string name="worker_text">Part of the photos and videos comes from a separate Telegram server. If the provider blocks its address, a free Cloudflare Worker of your own gets around that. It sees only encrypted data.</string>
+    <string name="worker_guide">How to create it</string>
+    <string name="worker_guide_url">https://github.com/RomanKern89/zaprett-openwrt/blob/main/android/README.en.md#telegram-worker</string>
+    <string name="worker_field">Worker address</string>
+    <string name="worker_example">Example: telegram.name.workers.dev. Leave empty to turn off.</string>
+    <string name="worker_invalid">This is not an address</string>
     <string name="dns_title">Secure DNS</string>
     <string name="dns_hint">Asks Google or Cloudflare for site addresses over HTTPS, so the provider cannot replace them. If they do not answer, the phone\'s DNS is used.</string>
     <string name="quic_title">Block QUIC (UDP 443)</string>

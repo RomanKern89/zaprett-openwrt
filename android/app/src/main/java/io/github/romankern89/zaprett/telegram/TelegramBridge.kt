@@ -14,6 +14,7 @@ import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
@@ -24,12 +25,14 @@ import java.util.concurrent.atomic.AtomicLong
  * sites) does not help: the app connects by address and sends no site name. Telegram itself accepts the same
  * traffic at its web entrances (kws1..5.web.telegram.org, used by web.telegram.org). The patched tpws hands
  * connections to Telegram addresses over to this bridge, and the bridge passes them on through those entrances.
+ * Photos and videos also come from DC 203, which has no web entrance: see [TelegramNet.CDN_IP].
  * No third-party servers; messages stay encrypted between the Telegram app and Telegram.
  */
 class TelegramBridge(
     resolve: (String) -> String?,
     private val log: (String) -> Unit,
-    private val connectorFor: (ExecutorService, () -> Int?) -> WsConnector = { pool, port -> WsConnector(pool, resolve, port) },
+    worker: String? = null,
+    private val connectorFor: (ExecutorService, () -> Int?) -> WsConnector = { pool, port -> WsConnector(pool, resolve, port, worker) },
 ) : Closeable {
     private val server = ServerSocket(0, 128, UdpRelay.LOOPBACK_V4)
     private val threads = AtomicInteger()
@@ -96,12 +99,17 @@ class TelegramBridge(
             val opened = try {
                 connector.connect(dc)
             } catch (e: IOException) {
+                if (dc.id == TelegramNet.CDN_ID) {
+                    // Its own address is among the routes already, so there is nothing left to try.
+                    log("telegram: ${e.message}; photos and videos from it will not load")
+                    return
+                }
                 log("telegram: ${e.message}; connecting directly")
                 relayDirect(client, target, first, n)
                 return
             }
             once("telegram: $dc via ${opened.route}")
-            relayWs(client, opened, header, dc)
+            relay(client, opened, header, dc)
         } catch (_: IOException) {
             // one side went away
         } catch (e: Exception) {
@@ -114,11 +122,14 @@ class TelegramBridge(
         }
     }
 
-    private fun relayWs(client: Socket, opened: WsConnector.Opened, header: ObfuscatedHeader, dc: TelegramDc) {
-        val ws = opened.ws
+    private fun relay(client: Socket, opened: WsConnector.Opened, header: ObfuscatedHeader, dc: TelegramDc) {
+        val ws = opened.link
         open += ws
         bridged.incrementAndGet()
         var received = 0L
+        // Since when the client has been waiting for an answer; 0 when it is not waiting.
+        val waitingSince = AtomicLong()
+        val clientLeft = AtomicBoolean()
         try {
             ws.send(ObfuscatedHeader.withDc(header.bytes, dc))
             pool.execute {
@@ -130,12 +141,14 @@ class TelegramBridge(
                     while (true) {
                         val n = input.read(buf)
                         if (n < 0) break
+                        waitingSince.compareAndSet(0, System.currentTimeMillis())
                         header.upload.update(buf, 0, n, plain, 0)
                         splitter.feed(buf, plain, n) { packet, length -> ws.send(packet, length) }
                     }
                 } catch (_: Exception) {
                     // reported by the reading side
                 } finally {
+                    clientLeft.set(true)
                     ws.close()
                 }
             }
@@ -143,14 +156,23 @@ class TelegramBridge(
             ws.receive { data, n ->
                 if (received == 0L) connector.reportAlive(dc, opened.route)
                 received += n
+                waitingSince.set(0)
                 out.write(data, 0, n)
             }
         } finally {
             ws.close()
             open -= ws
-            if (received == 0L && running) connector.reportDead(dc, opened.route)
+            val waited = waitingSince.get().let { if (it == 0L) 0 else System.currentTimeMillis() - it }
+            if (running && isDead(received, waited, clientLeft.get())) connector.reportDead(dc, opened.route)
         }
     }
+
+    /**
+     * Throttling lets a connection open and even start, and then nothing arrives. A client that leaves quickly
+     * without data (a cancelled download) says nothing about the route.
+     */
+    private fun isDead(received: Long, waitedMs: Long, clientLeft: Boolean): Boolean =
+        if (received == 0L) !clientLeft || waitedMs > SILENT_MS else waitedMs > STALLED_MS
 
     /** Not MTProto, or no entrance answers: behave as if there were no bridge. */
     private fun relayDirect(client: Socket, target: InetSocketAddress, first: ByteArray, n: Int) {
@@ -188,6 +210,8 @@ class TelegramBridge(
         private const val HEADER_TIMEOUT_MS = 30_000
         private const val CONNECT_TIMEOUT_MS = 10_000
         private const val BUFFER = 64 * 1024
+        private const val SILENT_MS = 4_000L
+        private const val STALLED_MS = 10_000L
         private val MAGIC = "ZTG1".toByteArray(Charsets.US_ASCII)
 
         /** Reads the 23-byte header of the patched tpws: magic, family (4 or 6), port, address. */

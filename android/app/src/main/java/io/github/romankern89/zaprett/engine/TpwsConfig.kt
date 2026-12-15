@@ -16,6 +16,8 @@ data class TpwsConfig(
     val debug: Boolean = false,
     /** Port of the Telegram bridge; connections to Telegram addresses go there. */
     val telegramPort: Int? = null,
+    /** Host name of the user's own Cloudflare Worker for Telegram. */
+    val telegramWorker: String? = null,
     /** Port of the app's resolver ([SecureDns]). */
     val dnsPort: Int? = null,
 ) {
@@ -34,7 +36,7 @@ data class TpwsConfig(
         when (mode) {
             ListMode.SERVICES -> {
                 // The bridge's spare route to Telegram goes through the engine and needs the strategy too.
-                if (telegramPort != null) a += "--hostlist-domains=$TELEGRAM_DOMAIN"
+                if (telegramPort != null) a += "--hostlist-domains=" + listOfNotNull(TELEGRAM_DOMAIN, telegramWorker).joinToString(",")
                 if (hostlists.isEmpty() && telegramPort == null) {
                     // An empty host list means "every site" for tpws. Nothing is selected, so the
                     // strategy must touch nothing: a guard domain that can never match.

@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.romankern89.zaprett.R
+import io.github.romankern89.zaprett.telegram.TelegramProbe
 import io.github.romankern89.zaprett.engine.ListMode
 import io.github.romankern89.zaprett.engine.Strategies
 import io.github.romankern89.zaprett.ui.CheckState
@@ -241,6 +242,14 @@ fun HomeScreen(
                                 Spacer(Modifier.width(8.dp))
                                 Text("${svc?.name(lang) ?: stringResource(R.string.check_telegram_app)}: ${r.ok}/${r.total}", style = MaterialTheme.typography.bodyMedium)
                             }
+                        }
+                        if (c.viaBypass && settings.telegramBridge && c.result.services.any(TelegramProbe::onlyMediaBlocked)) {
+                            Text(
+                                stringResource(R.string.check_telegram_media),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
                         }
                         Spacer(Modifier.height(8.dp))
                     }

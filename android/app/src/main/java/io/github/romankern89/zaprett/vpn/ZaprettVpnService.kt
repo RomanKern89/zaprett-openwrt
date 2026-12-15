@@ -87,12 +87,13 @@ class ZaprettVpnService : VpnService() {
             dns = d
             val r = UdpRelay(blockQuic = s.blockQuic, resolve = d::resolve).start()
             relay = r
-            val tg = if (s.telegramBridge) TelegramBridge({ d.resolve(it).hostAddress }, app.log::add).start() else null
+            val tg = if (s.telegramBridge) TelegramBridge({ d.resolve(it).hostAddress }, app.log::add, s.telegramWorker.ifEmpty { null }).start() else null
             telegram = tg
             TpwsProcess.start(this, buildConfig(r.port, d.port, tg?.port), app.log).also {
                 tpws = it
                 d.useEngine(it.config.socksPort)
                 tg?.enginePort = it.config.socksPort
+                EngineState.socksPort = it.config.socksPort
             }
         } catch (e: Exception) {
             app.log.add("engine failed: ${e.message}")
@@ -142,6 +143,7 @@ class ZaprettVpnService : VpnService() {
             excludeLists = excludes,
             debug = s.debugLog,
             telegramPort = telegramPort,
+            telegramWorker = s.telegramWorker.ifEmpty { null },
             dnsPort = dnsPort,
         )
     }
@@ -256,6 +258,7 @@ class ZaprettVpnService : VpnService() {
         tun = null
         runCatching { tpws?.close() }
         tpws = null
+        EngineState.socksPort = null
         runCatching { telegram?.close() }
         telegram = null
         runCatching { relay?.close() }

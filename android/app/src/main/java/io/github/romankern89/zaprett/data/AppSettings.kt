@@ -20,6 +20,8 @@ data class Settings(
     val userExcludes: String = "",
     val blockQuic: Boolean = true,
     val telegramBridge: Boolean = true,
+    /** Host name of the user's own Cloudflare Worker for Telegram, or empty. */
+    val telegramWorker: String = "",
     val secureDns: Boolean = true,
     val appsMode: AppsMode = AppsMode.ALL_EXCEPT,
     val apps: Set<String> = emptySet(),
@@ -54,6 +56,7 @@ class AppSettings(context: Context) {
             userExcludes = prefs.getString("user_excludes", "") ?: "",
             blockQuic = prefs.getBoolean("block_quic", d.blockQuic),
             telegramBridge = prefs.getBoolean("telegram_bridge", d.telegramBridge),
+            telegramWorker = prefs.getString("telegram_worker", "") ?: "",
             secureDns = prefs.getBoolean("secure_dns", d.secureDns),
             appsMode = runCatching { AppsMode.valueOf(prefs.getString("apps_mode", d.appsMode.name) ?: "") }.getOrDefault(d.appsMode),
             apps = prefs.getStringSet("apps", emptySet())?.toSet() ?: emptySet(),
@@ -75,6 +78,7 @@ class AppSettings(context: Context) {
             putString("user_excludes", s.userExcludes)
             putBoolean("block_quic", s.blockQuic)
             putBoolean("telegram_bridge", s.telegramBridge)
+            putString("telegram_worker", s.telegramWorker)
             putBoolean("secure_dns", s.secureDns)
             putString("apps_mode", s.appsMode.name)
             putStringSet("apps", s.apps)

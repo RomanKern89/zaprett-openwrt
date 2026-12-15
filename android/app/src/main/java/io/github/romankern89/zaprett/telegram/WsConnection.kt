@@ -1,7 +1,6 @@
 package io.github.romankern89.zaprett.telegram
 
 import java.io.BufferedInputStream
-import java.io.Closeable
 import java.io.DataInputStream
 import java.io.EOFException
 import java.io.IOException
@@ -14,16 +13,42 @@ import java.util.Base64
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
-/** One way to reach a WebSocket entrance: a known address, an address from DNS ([ip] is null), or through the engine (then the strategy applies). */
-data class WsRoute(val host: String, val ip: String?, val socksPort: Int? = null) {
-    override fun toString() = host + if (socksPort != null) " (engine)" else " (${ip ?: "dns"})"
+/**
+ * One way to reach a Telegram server: a known address, an address from DNS ([ip] is null), or through the engine
+ * (then the strategy applies).
+ */
+data class WsRoute(val host: String, val ip: String?, val socksPort: Int? = null, val kind: Kind = Kind.WSS, val target: String? = null) {
+    enum class Kind {
+        /** A web entrance of Telegram: WebSocket inside TLS. */
+        WSS,
+
+        /** WebSocket without TLS on port 80 of the data center itself. */
+        WS,
+
+        /** The data center itself, without WebSocket. */
+        TCP,
+
+        /** The user's own Cloudflare Worker, which connects to [target]. */
+        WORKER,
+    }
+
+    override fun toString() = when (kind) {
+        Kind.WSS -> host
+        Kind.WS -> "$host:80"
+        Kind.TCP -> "$host:443"
+        Kind.WORKER -> "own Cloudflare Worker"
+    } + when {
+        socksPort != null -> " (engine)"
+        kind == Kind.WS || kind == Kind.TCP -> ""
+        else -> " (${ip ?: "dns"})"
+    }
 }
 
 /**
  * Minimal WebSocket client for the binary relay: no extensions, client frames masked as RFC 6455 requires.
  * The certificate is always checked against [WsRoute.host] with the system's trusted roots.
  */
-class WsConnection private constructor(private val socket: Socket) : Closeable {
+class WsConnection private constructor(private val socket: Socket) : TelegramLink {
     private val input = DataInputStream(BufferedInputStream(socket.getInputStream(), 64 * 1024))
     private val output: OutputStream = socket.getOutputStream()
     private val random = SecureRandom()
@@ -32,7 +57,7 @@ class WsConnection private constructor(private val socket: Socket) : Closeable {
     @Volatile private var closed = false
 
     /** Sends one binary message. */
-    fun send(data: ByteArray, length: Int = data.size) = sendFrame(OP_BINARY, data, length)
+    override fun send(data: ByteArray, length: Int) = sendFrame(OP_BINARY, data, length)
 
     @Synchronized
     private fun sendFrame(opcode: Int, data: ByteArray, length: Int) {
@@ -61,8 +86,7 @@ class WsConnection private constructor(private val socket: Socket) : Closeable {
         output.flush()
     }
 
-    /** Reads messages until the server closes the connection, handing the payload to [sink] as it arrives. */
-    fun receive(sink: (ByteArray, Int) -> Unit) {
+    override fun receive(sink: (ByteArray, Int) -> Unit) {
         val buf = ByteArray(64 * 1024)
         while (!closed) {
             val b0 = try {
@@ -94,7 +118,7 @@ class WsConnection private constructor(private val socket: Socket) : Closeable {
         }
     }
 
-    fun setReadTimeout(ms: Int) {
+    override fun setReadTimeout(ms: Int) {
         socket.soTimeout = ms
     }
 
@@ -112,6 +136,8 @@ class WsConnection private constructor(private val socket: Socket) : Closeable {
 
         /** Connects, checks the certificate and upgrades to WebSocket. [onSocket] lets the caller abort the attempt. */
         fun connect(route: WsRoute, timeoutMs: Int, onSocket: (Socket) -> Unit = {}): WsConnection {
+            val port = if (route.kind == WsRoute.Kind.WS) 80 else 443
+            val path = "/apiws" + if (route.kind == WsRoute.Kind.WORKER) "?dst=${route.target}" else ""
             val tcp = if (route.socksPort != null) {
                 Socket(Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", route.socksPort)))
             } else {
@@ -123,14 +149,15 @@ class WsConnection private constructor(private val socket: Socket) : Closeable {
                 tcp.keepAlive = true
                 tcp.soTimeout = timeoutMs
                 val target = when {
-                    route.socksPort != null -> InetSocketAddress.createUnresolved(route.host, 443)
-                    else -> InetSocketAddress(requireNotNull(route.ip) { "route without an address" }, 443)
+                    route.socksPort != null -> InetSocketAddress.createUnresolved(route.host, port)
+                    else -> InetSocketAddress(requireNotNull(route.ip) { "route without an address" }, port)
                 }
                 tcp.connect(target, timeoutMs)
+                if (route.kind == WsRoute.Kind.WS) return upgrade(tcp, route.host, path).also { tcp.soTimeout = 0 }
                 val tls = (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(tcp, route.host, 443, true) as SSLSocket
                 tls.sslParameters = tls.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
                 tls.startHandshake()
-                val ws = upgrade(tls, route.host)
+                val ws = upgrade(tls, route.host, path)
                 tls.soTimeout = 0
                 return ws
             } catch (e: Exception) {
@@ -139,11 +166,11 @@ class WsConnection private constructor(private val socket: Socket) : Closeable {
             }
         }
 
-        private fun upgrade(socket: Socket, host: String): WsConnection {
+        private fun upgrade(socket: Socket, host: String, path: String): WsConnection {
             val key = Base64.getEncoder().encodeToString(ByteArray(16).also { SecureRandom().nextBytes(it) })
             val crlf = "\r\n"
             val request = listOf(
-                "GET /apiws HTTP/1.1",
+                "GET $path HTTP/1.1",
                 "Host: $host",
                 "Upgrade: websocket",
                 "Connection: Upgrade",

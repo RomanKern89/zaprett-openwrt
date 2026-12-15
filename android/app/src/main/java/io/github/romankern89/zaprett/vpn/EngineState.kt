@@ -24,6 +24,9 @@ object EngineState {
     private val traffic = MutableStateFlow(Traffic())
     val trafficFlow: StateFlow<Traffic> = traffic.asStateFlow()
 
+    /** SOCKS port of the running engine, for the connection check. */
+    @Volatile var socksPort: Int? = null
+
     fun set(s: EngineStatus) {
         status.value = s
         if (s !is EngineStatus.Running) traffic.value = Traffic()

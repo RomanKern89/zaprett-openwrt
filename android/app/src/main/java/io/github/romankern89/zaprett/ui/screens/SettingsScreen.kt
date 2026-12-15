@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PowerSettingsNew
@@ -28,6 +30,7 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.VpnKey
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -35,19 +38,27 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.romankern89.zaprett.BuildConfig
 import io.github.romankern89.zaprett.R
 import io.github.romankern89.zaprett.data.AppsMode
+import io.github.romankern89.zaprett.data.DomainList
 import io.github.romankern89.zaprett.ui.MainViewModel
 import io.github.romankern89.zaprett.ui.UpdateState
 import io.github.romankern89.zaprett.ui.components.ListRow
@@ -61,12 +72,23 @@ fun SettingsScreen(vm: MainViewModel, padding: PaddingValues, openApps: () -> Un
     val update by vm.update.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val status = LocalStatusColors.current
+    val workerGuide = stringResource(R.string.worker_guide_url)
+    var editWorker by rememberSaveable { mutableStateOf(false) }
 
     fun open(intent: Intent) {
         try {
             ctx.startActivity(intent)
         } catch (_: ActivityNotFoundException) {
         }
+    }
+
+    if (editWorker) {
+        WorkerDialog(
+            current = settings.telegramWorker,
+            save = { if (vm.saveTelegramWorker(it)) editWorker = false },
+            openGuide = { open(Intent(Intent.ACTION_VIEW, workerGuide.toUri())) },
+            close = { editWorker = false },
+        )
     }
 
     LazyColumn(
@@ -138,6 +160,17 @@ fun SettingsScreen(vm: MainViewModel, padding: PaddingValues, openApps: () -> Un
         item {
             ToggleCard(Icons.AutoMirrored.Rounded.Send, stringResource(R.string.telegram_title), stringResource(R.string.telegram_hint), settings.telegramBridge) { on ->
                 vm.change { it.copy(telegramBridge = on) }
+            }
+        }
+        if (settings.telegramBridge) {
+            item {
+                SectionCard(onClick = { editWorker = true }) {
+                    ListRow(
+                        Icons.Rounded.Cloud,
+                        stringResource(R.string.worker_title),
+                        settings.telegramWorker.ifEmpty { stringResource(R.string.worker_hint) },
+                    ) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }
+                }
             }
         }
         item {
@@ -213,6 +246,34 @@ fun SettingsScreen(vm: MainViewModel, padding: PaddingValues, openApps: () -> Un
             }
         }
     }
+}
+
+@Composable
+private fun WorkerDialog(current: String, save: (String) -> Unit, openGuide: () -> Unit, close: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(current) }
+    val valid = text.isBlank() || DomainList.parse(text).isNotEmpty()
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(stringResource(R.string.worker_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.worker_text), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = openGuide) { Text(stringResource(R.string.worker_guide)) }
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = !valid,
+                    label = { Text(stringResource(R.string.worker_field)) },
+                    supportingText = { Text(stringResource(if (valid) R.string.worker_example else R.string.worker_invalid)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { save(text) }, enabled = valid) { Text(stringResource(R.string.action_save)) } },
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 @Composable

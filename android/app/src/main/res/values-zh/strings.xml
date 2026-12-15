@@ -101,6 +101,15 @@
     <string name="telegram_sites_note">用于 Telegram 网站和 t.me 链接。Telegram 应用不受此开关影响，见「设置」→「通过 WebSocket 连接 Telegram」。通话不在支持范围内。</string>
     <string name="telegram_title">通过 WebSocket 连接 Telegram</string>
     <string name="telegram_hint">运营商按服务器地址对 Telegram 限速，策略对它无效。zaprett 改为通过 Telegram 自己的网页入口连接。</string>
+    <string name="check_telegram_media">消息正常，但运营商屏蔽了提供图片和视频的服务器。请见「设置」→「自建图片和视频服务器」。</string>
+    <string name="worker_title">自建图片和视频服务器</string>
+    <string name="worker_hint">未设置。仅当 Telegram 消息正常但图片和视频无法加载时才需要。</string>
+    <string name="worker_text">部分图片和视频来自 Telegram 的独立服务器。如果运营商屏蔽了该地址，可以使用您自己的免费 Cloudflare Worker。它只能看到加密数据。</string>
+    <string name="worker_guide">创建方法</string>
+    <string name="worker_guide_url">https://github.com/RomanKern89/zaprett-openwrt/blob/main/android/README.zh-CN.md#telegram-worker</string>
+    <string name="worker_field">Worker 地址</string>
+    <string name="worker_example">例如：telegram.name.workers.dev。留空即关闭。</string>
+    <string name="worker_invalid">这不是有效的地址</string>
     <string name="dns_title">安全 DNS</string>
     <string name="dns_hint">通过 HTTPS 向 Google 或 Cloudflare 查询网站地址，运营商无法篡改。若无响应，则使用手机自带的 DNS。</string>
     <string name="quic_title">阻止 QUIC（UDP 443）</string>

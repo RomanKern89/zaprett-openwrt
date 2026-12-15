@@ -8,11 +8,15 @@ import io.github.romankern89.zaprett.engine.TpwsConfig
 import io.github.romankern89.zaprett.telegram.Framing
 import io.github.romankern89.zaprett.telegram.ObfuscatedHeader
 import io.github.romankern89.zaprett.telegram.PacketSplitter
+import io.github.romankern89.zaprett.telegram.TcpLink
 import io.github.romankern89.zaprett.telegram.TelegramBridge
 import io.github.romankern89.zaprett.telegram.TelegramDc
+import io.github.romankern89.zaprett.telegram.TelegramLink
 import io.github.romankern89.zaprett.telegram.TelegramNet
 import io.github.romankern89.zaprett.telegram.TelegramProbe
+import io.github.romankern89.zaprett.telegram.WsConnection
 import io.github.romankern89.zaprett.telegram.WsConnector
+import io.github.romankern89.zaprett.telegram.WsRoute
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -117,9 +121,17 @@ class TelegramNetTest {
     @Test
     fun `addresses map to data centers`() {
         assertEquals(TelegramDc(2), dc("149.154.167.51"))
-        assertEquals(TelegramDc(4, true), dc("149.154.166.77"))
+        assertEquals(TelegramDc(4, true), dc("149.154.165.120"))
+        // A guess is never "media": the media entrance refuses ordinary connections.
+        assertEquals(TelegramDc(4), dc("149.154.166.77"))
+        assertEquals(TelegramDc(1), dc("149.154.175.59"))
+        assertEquals(TelegramDc(1), dc("149.154.175.61"))
+        assertEquals(TelegramDc(3), dc("149.154.175.110"))
+        assertEquals(TelegramDc(203), dc("91.105.192.100"))
+        assertEquals(TelegramDc(203), dc("2a0a:f280:203:a:5000::100"))
         assertEquals(TelegramDc(5), dc("2001:b28:f23f:f005::a"))
-        assertEquals(TelegramDc(2), dc("2001:67c:4e8:f002::b"))
+        assertEquals(TelegramDc(2), dc("2001:67c:4e8:f002::a"))
+        assertEquals(TelegramDc(2, true), dc("2001:67c:4e8:f002::b"))
         assertNull(dc("149.154.167.40")) // test server
         assertNull(dc("8.8.8.8"))
     }
@@ -147,6 +159,8 @@ class TelegramNetTest {
         assertTrue("--socks-tg-bridge=7001" in a && "--socks-dns=7002" in a)
         // Never an empty host list: for tpws that would mean every site.
         assertEquals(listOf("--hostlist-domains=web.telegram.org"), a.filter { it.startsWith("--hostlist") })
+        val w = TpwsConfig(1080, null, Strategies.byId(Strategies.DEFAULT_ID), ListMode.SERVICES, emptyList(), emptyList(), telegramPort = 7001, telegramWorker = "t.me.workers.dev").toArgs()
+        assertTrue("--hostlist-domains=web.telegram.org,t.me.workers.dev" in w)
     }
 }
 
@@ -176,7 +190,120 @@ class WsConnectorTest {
     }
 }
 
+/** Where connections to the CDN (DC 203) go: photos and videos do not load when another data center answers. */
+class CdnRoutesTest {
+    private val cdn = TelegramDc(TelegramNet.CDN_ID)
+    private val pool = Executors.newCachedThreadPool()
+
+    private fun routes(worker: String?, port: Int?) = WsConnector(pool, { null }, { port }, worker).routes(cdn).map { it.toString() }
+
+    @Test
+    fun `the cdn never goes to the entrance of another data center`() {
+        assertEquals(listOf("91.105.192.100:80", "91.105.192.100:443", "2a0a:f280:203:a:5000::100:443"), routes(null, 9))
+        assertThrows(IllegalArgumentException::class.java) { TelegramNet.hosts(cdn) }
+    }
+
+    @Test
+    fun `own worker goes first for the cdn and last for the others`() {
+        assertEquals(listOf("own Cloudflare Worker (engine)", "own Cloudflare Worker (dns)"), routes("w.workers.dev", 9).take(2))
+        val c = WsConnector(pool, { null }, { null }, "w.workers.dev")
+        assertEquals("91.105.192.100", c.routes(cdn).first().target)
+        assertEquals(WsRoute.Kind.WORKER, c.routes(TelegramDc(4, true)).last().kind)
+        assertEquals("149.154.167.91", c.routes(TelegramDc(4, true)).last().target)
+    }
+
+    @Test
+    fun `a route that failed does not delay the next connection`() {
+        val tried = CopyOnWriteArrayList<WsRoute.Kind>()
+        val link = object : TelegramLink {
+            override fun send(data: ByteArray, length: Int) = Unit
+            override fun receive(sink: (ByteArray, Int) -> Unit) = Unit
+            override fun setReadTimeout(ms: Int) = Unit
+            override fun close() = Unit
+        }
+        val c = WsConnector(pool, { null }, { null }, open = { r, _, _ -> tried += r.kind; if (r.kind == WsRoute.Kind.WS) throw IOException("closed") else link })
+        assertEquals(WsRoute.Kind.TCP, c.connect(cdn).route.kind)
+        assertEquals(WsRoute.Kind.TCP, c.connect(cdn).route.kind)
+        assertEquals(listOf(WsRoute.Kind.WS, WsRoute.Kind.TCP, WsRoute.Kind.TCP), tried.toList())
+    }
+}
+
+class ResPqTest {
+    private val nonce = ByteArray(16) { 1 }
+    private val main = 0xd09d1d85de64fd85uL.toLong()
+    private val foreign = 0x273560a46bae2a70L
+
+    private fun resPq(vararg keys: Long, n: ByteArray = nonce): ByteArray {
+        val size = 20 + 4 + 16 + 16 + 12 + 8 + 8 * keys.size
+        val b = ByteBuffer.allocate(1 + size).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        b.put((size / 4).toByte()).putLong(0).putLong(1).putInt(size - 20).putInt(0x05162463).put(n).put(ByteArray(16))
+        b.put(8).put(ByteArray(11)).putInt(0x1cb5c415).putInt(keys.size)
+        keys.forEach { b.putLong(it) }
+        return b.array()
+    }
+
+    private fun check(cdn: Boolean) = TelegramProbe.AnswerCheck(nonce, cdn)
+
+    @Test
+    fun `the keys tell the cdn from an ordinary data center`() {
+        assertTrue(check(false).add(resPq(5, main)))
+        assertTrue(check(true).add(resPq(foreign)))
+        // This is what 0.2.0 got: DC 2 answering instead of DC 203.
+        assertThrows(IOException::class.java) { check(true).add(resPq(5, main)) }
+        assertThrows(IOException::class.java) { check(false).add(resPq(foreign)) }
+    }
+
+    @Test
+    fun `answer in parts is waited for, a foreign one is refused`() {
+        val a = resPq(foreign)
+        val c = check(true)
+        a.dropLast(1).forEach { assertFalse(c.add(byteArrayOf(it))) }
+        assertTrue(c.add(byteArrayOf(a.last())))
+        assertThrows(IOException::class.java) { check(true).add(resPq(foreign, n = ByteArray(16))) }
+        assertThrows(IOException::class.java) { check(true).add(byteArrayOf(1, 0x6c, 0xfe.toByte(), -1, -1)) } // -404
+        assertThrows(IOException::class.java) { check(true).add(byteArrayOf(15) + a.copyOfRange(1, 61)) } // cut short
+    }
+}
+
 class TelegramBridgeTest {
+    /** A server that takes the data and answers with [reply], then stays silent or closes. */
+    private class FakeLink(private val reply: Int, private val closes: Boolean) : TelegramLink {
+        private val closed = java.util.concurrent.CountDownLatch(1)
+        override fun send(data: ByteArray, length: Int) = Unit
+        override fun receive(sink: (ByteArray, Int) -> Unit) {
+            if (reply > 0) sink(ByteArray(reply), reply)
+            if (!closes) closed.await()
+        }
+        override fun setReadTimeout(ms: Int) = Unit
+        override fun close() = closed.countDown()
+    }
+
+    /** Runs one client connection to the CDN over [link] and tells whether the route was marked as bad. */
+    private fun marksBad(link: FakeLink, clientStaysMs: Long): Boolean {
+        val refs = CopyOnWriteArrayList<WsConnector>()
+        val used = CopyOnWriteArrayList<WsRoute>()
+        TelegramBridge({ null }, {}, null, { pool, port ->
+            WsConnector(pool, { null }, port, open = { r, _, _ -> used += r; link }).also { refs += it }
+        }).start().use { bridge ->
+            Socket("127.0.0.1", bridge.port).use { s ->
+                val session = ObfuscatedHeader.create(Framing.ABRIDGED, TelegramDc(2))
+                s.getOutputStream().write("ZTG1".toByteArray() + byteArrayOf(4, 1, 0xBB.toByte(), 91, 105, 192.toByte(), 100) + ByteArray(12) + session.header)
+                s.getOutputStream().write(session.encrypt.update(ByteArray(41) { if (it == 0) 10 else 7 }))
+                Thread.sleep(clientStaysMs)
+            }
+            Thread.sleep(500)
+            return refs.single().routes(TelegramDc(TelegramNet.CDN_ID)).first() != used.single()
+        }
+    }
+
+    @Test
+    fun `a silent route is given up, a cancelled download is not held against it`() {
+        assertTrue("closed without an answer", marksBad(FakeLink(0, closes = true), 300))
+        assertTrue("silent", marksBad(FakeLink(0, closes = false), 4_500))
+        assertFalse("client left at once", marksBad(FakeLink(0, closes = false), 300))
+        assertFalse("answered", marksBad(FakeLink(100, closes = false), 300))
+    }
+
     @Test
     fun `turning off while a connection is being opened leaves no uncaught exception`() {
         val uncaught = CopyOnWriteArrayList<Throwable>()
@@ -184,7 +311,7 @@ class TelegramBridgeTest {
         Thread.setDefaultUncaughtExceptionHandler { _, e -> uncaught += e }
         try {
             val opening = java.util.concurrent.CountDownLatch(1)
-            val bridge = TelegramBridge({ null }, {}, { pool, port ->
+            val bridge = TelegramBridge({ null }, {}, null, { pool, port ->
                 WsConnector(pool, { null }, port, open = { _, _, _ -> opening.countDown(); Thread.sleep(60_000); throw IOException() })
             }).start()
             val target = "ZTG1".toByteArray() + byteArrayOf(4, 1, 0xBB.toByte(), 149.toByte(), 154.toByte(), 167.toByte(), 51) + ByteArray(12)
@@ -320,7 +447,30 @@ class LiveTest {
         assumeTrue(System.getenv("ZAPRETT_LIVE") == "1")
         val r = runBlocking { TelegramProbe.run(true, { InetAddress.getByName(it).hostAddress }, null) }
         r.targets.forEach { println("$it") }
-        assertEquals(5, r.ok)
+        assertEquals(8, r.ok)
+    }
+
+    @Test
+    fun `every direct route to the cdn answers with the keys of the cdn`() {
+        assumeTrue(System.getenv("ZAPRETT_LIVE") == "1")
+        val cdn = TelegramDc(TelegramNet.CDN_ID)
+        WsRoute(TelegramNet.CDN_IP, TelegramNet.CDN_IP, kind = WsRoute.Kind.WS).let { r -> WsConnection.connect(r, 8000).use { TelegramProbe.ask(it, cdn, 8000) } }
+        TcpLink.connect(TelegramNet.CDN_IP, 8000).use { TelegramProbe.ask(it, cdn, 8000) }
+        // The route of 0.2.0: connects, answers, and it is the wrong server.
+        val old = WsRoute("kws2.web.telegram.org", "149.154.167.220")
+        val e = assertThrows(IOException::class.java) { WsConnection.connect(old, 8000).use { TelegramProbe.ask(it, cdn, 8000) } }
+        assertEquals("another server answered", e.message)
+    }
+
+    /** Keeps a bridge open for an outside client: ZAPRETT_BRIDGE=<seconds>. */
+    @Test
+    fun `bridge for an outside client`() {
+        val seconds = System.getenv("ZAPRETT_BRIDGE")?.toLongOrNull()
+        assumeTrue(seconds != null)
+        TelegramBridge({ InetAddress.getByName(it).hostAddress }, { println(it) }, System.getenv("ZAPRETT_WORKER")).start().use {
+            java.io.File(checkNotNull(System.getenv("ZAPRETT_BRIDGE_FILE"))).writeText(it.port.toString())
+            Thread.sleep((seconds ?: 0) * 1000)
+        }
     }
 
     @Test
@@ -332,13 +482,5 @@ class LiveTest {
             }
         }
         assertTrue("$ok servers of ${SecureDns.SERVERS.size}", ok >= 3)
-    }
-
-    @Test
-    fun `answer with a foreign nonce is refused`() {
-        val nonce = ByteArray(16) { 1 }
-        val msg = ByteBuffer.allocate(60).order(java.nio.ByteOrder.LITTLE_ENDIAN).put(15).putLong(0).putLong(1).putInt(40).putInt(0x05162463)
-        assertTrue(TelegramProbe.AnswerCheck(nonce).add(msg.duplicate().put(nonce).array().copyOf()))
-        assertThrows(IOException::class.java) { TelegramProbe.AnswerCheck(ByteArray(16)).add(msg.array()) }
     }
 }

@@ -59,8 +59,8 @@ in the router version.
 
 ## Install
 
-1. Open the [**zaprett for Android 0.2.0**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.2.0)
-   release and download `zaprett-0.2.0.apk`.
+1. Open the [**zaprett for Android 0.2.1**](https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.2.1)
+   release and download `zaprett-0.2.1.apk`.
 2. Open the file. Android asks to allow installs from this source (your browser or file manager) — allow it and go back.
 3. Tap "Install".
 
@@ -71,7 +71,7 @@ one certificate; its SHA-256 fingerprint is:
 1c:2c:07:bf:61:92:1c:b9:68:ca:1a:fe:e4:d2:1e:10:fa:e5:ab:1a:ad:44:8c:83:27:5e:9b:6f:e3:ee:61:25
 ```
 
-Check it with `apksigner verify --print-certs zaprett-0.2.0.apk` from the Android SDK.
+Check it with `apksigner verify --print-certs zaprett-0.2.1.apk` from the Android SDK.
 
 ## First start
 
@@ -143,6 +143,9 @@ apps ─► VPN (tun, on the phone itself) ─► hev-socks5-tunnel ─► tpws 
 - **Telegram** is throttled by the IP addresses of its servers, so strategies do not help it. zaprett carries connections
   to those addresses through `kws1…kws5.web.telegram.org`, the entrances used by the web version of Telegram. Messages
   stay encrypted between the Telegram app and Telegram. If no entrance answers, the connection goes directly.
+- **Telegram photos and videos** partly come from a separate server (DC203, `91.105.192.100`) that has no web entrance.
+  zaprett connects to it itself, over WebSocket on port 80 or directly, and checks by its keys that this very server
+  answered. If the provider blocks the address completely, you need [your own Cloudflare Worker](#telegram-worker).
 - **Secure DNS** asks Google and Cloudflare over HTTPS. The address is tried through the engine with the strategy; if it
   does not open the site, another one is used, including the one from the phone's own DNS.
 - UDP goes through a built-in relay (a `tpws` patch for UDP ASSOCIATE). QUIC can be blocked.
@@ -194,7 +197,23 @@ not DPI — check DNS. If no strategy helps, attach the log (Settings → Log �
 
 **Telegram says "Connecting…".** Make sure "Telegram through WebSocket" is on in Settings and the proxy is off in
 Telegram itself (Data and Storage → Proxy Settings). The Check button on the home screen shows whether Telegram's servers
-answer: "Telegram app: 5/5".
+answer: "Telegram app: 8/8" (five servers for messages and three for photos and videos).
+
+<a id="telegram-worker"></a>
+**Telegram messages arrive, but photos and videos do not load.** Press Check on the home screen. If the text under
+"Telegram app" says that the provider blocks the server with photos and videos, create your own Cloudflare Worker. It is
+free and needs no card:
+
+1. Sign up at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up) and confirm your email.
+2. Open "Workers & Pages", create a Worker from the "Hello World" example, name it `telegram`, for example, and press
+   "Deploy".
+3. Press "Edit code", delete the example, paste the whole text of
+   [`telegram-worker.js`](worker/telegram-worker.js) and press "Deploy" again.
+4. Open the Worker's address (like `telegram.name.workers.dev`) in a browser: it should answer `zaprett worker is running`.
+5. In zaprett: Settings → "Own server for photos and videos", paste the address and save.
+
+The Worker connects only to Telegram's addresses and sees only encrypted data. Do not share the address: the free plan
+limits the number of requests per day.
 
 **A service I did not select does not open.** The bypass covers only the selected services, YouTube and Discord by
 default. Select the one you need on the Sites tab or add its domain.
