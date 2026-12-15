@@ -1,8 +1,8 @@
 {
-  "version": "0.2.0",
-  "apk_url": "https://github.com/RomanKern89/zaprett-openwrt/releases/download/android-v0.2.0/zaprett-0.2.0.apk",
-  "sha256": "ed022dd4668004e8d711905ad305a96c2a2ebbd0a3124be5f2dbf281da8054b7",
-  "size": 2638438,
-  "notes": "Приложение Telegram работает без прокси, через веб-входы самого Telegram. Защищённый DNS: провайдер не может подменить адреса сайтов.",
-  "notes_url": "https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.2.0"
+  "version": "0.2.1",
+  "apk_url": "https://github.com/RomanKern89/zaprett-openwrt/releases/download/android-v0.2.1/zaprett-0.2.1.apk",
+  "sha256": "15b3ed0ef426dd2f2d8dd697dc7fa6bceec04d5047f388003cf761d44b7867a4",
+  "size": 2652354,
+  "notes": "Исправлена загрузка фото и видео в Telegram. Проверка сайтов показывает и серверы с фото и видео.",
+  "notes_url": "https://github.com/RomanKern89/zaprett-openwrt/releases/tag/android-v0.2.1"
 }
